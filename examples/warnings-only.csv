@@ -1,0 +1,13 @@
+Name,Status,Assignee,Due Date,Tags,Contact Email,Budget,Created,Last Edited,Team,Sponsor
+00123,In progress,Ana Ruiz,2027-01-10,"website, urgent",ana@example.com,12000,2026-12-01,2026-12-20,Core,Acme
+Beacon App,In-Progress,Sara Kim,12/01/2027,"mobile, backend",sara@example.com,8500,2026-12-02,2026-12-21,Core,
+Comet Branding,Done,Maya Chen,2026-12-20,"branding, design",maya@example.com,"$4,300",2026-12-03,2026-12-20,Core,
+Delta Migration,done,Maya Chen,2026-12-15,"backend, data",maya@example.com,21000,2026-11-20,2026-12-15,Core,Globex
+Ember Newsletter,Not started,,2027-01-18,"content, email",ana@example.com,2600,2026-12-05,2026-12-22,Core,
+Falcon Launch,Not started,Maya Chen,2045-01-05,"launch, marketing",maya@example.com,15750,2026-12-06,2026-12-23,Core,
+Garnet Audit,In progress,Tom Reed,2027-01-15,"audit, finance",tom@example.com,6200,2026-10-01,2026-11-01,Core,
+ Harbor Support,In progress,Tom Reed,2027-01-09,"support, urgent",tom@example.com,9800,2026-12-07,2026-12-24,Core,Initech
+Iris Release,In progress,Tom Reed,2027-01-11,"release, release",tom@example.com,5400,2026-12-08,2026-12-25,Core,
+Juniper Research,,Sara Kim,2027-01-20,"research, content",sara@example.com,7100,2026-12-09,2026-12-26,Core,
+Kite Onboarding,In progress,Sara Kim,,"onboarding, support",sara@example.com,3900,2026-12-10,2026-12-26,Core,
+Untitled,Not started,Ana Ruiz,2027-01-22,"website, design",ana@example.com,4600,2026-12-11,2026-12-26,Core,

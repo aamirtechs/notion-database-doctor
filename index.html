@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notion Database Doctor - AamirTechs</title>
+<style>
+:root{--navy:#0b1f3a;--gold:#d4a72c;--bg:#f6f8fb;--ink:#1c2733;--muted:#5b6b7c;--line:#d9e1ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:28px 20px;border-bottom:4px solid var(--gold)}
+header .wrap{max-width:880px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:1.6rem}
+header p{margin:0;color:#c8d4e4}
+main{max-width:880px;margin:24px auto;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(11,31,58,.08)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.card>label:first-child{margin-top:0}
+textarea{width:100%;min-height:180px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:4px}
+.grid label{margin:0 0 6px}
+.checks{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}
+.checks label{margin:0;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:.95rem;cursor:pointer}
+button.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+button.gold{background:var(--gold);color:#0b1f3a;font-weight:600}
+pre{background:#0b1f3a;color:#eef3f9;border-radius:8px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;min-height:60px;font-size:.85rem}
+footer{max-width:880px;margin:0 auto 32px;padding:0 20px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--navy)}
+.hint{color:var(--muted);font-size:.85rem;margin-top:6px;font-weight:400}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Notion Database Doctor</h1><p>Audit a Notion database CSV export offline: duplicate and blank page titles, overdue, unassigned and stale open pages, invalid emails, URLs and dates, status and tag case variants, and blank columns.</p></div></header>
+<main><div class="card">
+<label for="file">Input CSV file</label>
+<input type="file" id="file" accept=".csv,text/csv">
+<label for="input">Or paste or drop the Notion database CSV export</label>
+<textarea id="input" spellcheck="false" placeholder="Paste a Notion database CSV export here, drop a CSV file on this box, or load the sample."></textarea>
+<label>Options</label>
+<div class="grid">
+<div><label for="opt-format">Output <span class="hint">(--format)</span></label><select id="opt-format"><option value="text">Text</option><option value="json">JSON</option><option value="csv">CSV</option></select></div>
+<div><label for="opt-primary">Primary <span class="hint">(--primary)</span></label><input type="text" id="opt-primary" placeholder="Title column"></div>
+<div><label for="opt-as-of">As of <span class="hint">(--as-of)</span></label><input type="text" id="opt-as-of" placeholder="YYYY-MM-DD"></div>
+<div><label for="opt-stale-days">Stale days <span class="hint">(--stale-days)</span></label><input type="text" id="opt-stale-days" value="30"></div>
+<div><label for="opt-blank-warn">Blank warn % <span class="hint">(--blank-warn)</span></label><input type="text" id="opt-blank-warn" value="50"></div>
+<div><label for="opt-long-text">Long text <span class="hint">(--long-text)</span></label><input type="text" id="opt-long-text" value="1000"></div>
+<div><label for="opt-fail-on">Fail on <span class="hint">(--fail-on)</span></label><select id="opt-fail-on"><option value="error">Error</option><option value="warning">Warning</option><option value="never">Never</option></select></div>
+<div><label for="opt-max">Max examples <span class="hint">(--max-examples)</span></label><input type="number" id="opt-max" step="1" value="5"></div>
+</div>
+<div class="checks">
+<label><input type="checkbox" id="opt-json"> JSON (--json)</label>
+<label><input type="checkbox" id="opt-check"> Check (--check)</label>
+<label><input type="checkbox" id="opt-strict"> Strict (--strict)</label>
+<label><input type="checkbox" id="opt-verbose"> Verbose (--verbose)</label>
+</div>
+<div class="row"><button class="gold" id="run" type="button">Run check</button><button class="alt" id="sample" type="button">Load sample</button><button class="alt" id="download" type="button">Download report</button></div>
+<p class="hint">The report matches the CLI output exactly. In the CLI, --json is a shortcut for --format json, while --check, --strict and --fail-on only set the exit code, so they never change the printed report. An empty option field means the CLI default, and an empty as-of date means today. The sample loads with --as-of 2026-12-27 so its numbers match the README.</p>
+<label for="out">Report</label>
+<pre id="out">Your report will appear here.</pre>
+</div></main>
+<footer>
+<p>Built by AamirTechs. <a href="https://aamirtechs.github.io/">All tools</a> | <a href="https://github.com/aamirtechs/notion-database-doctor">Source</a></p>
+<p>Privacy: this tool runs 100% in your browser, nothing is uploaded.</p>
+</footer>
+<script id="core">
+// Pure logic port of notion_database_doctor.py. No DOM access
+// in this block.
+var PY_WS_CLASS = "\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+var PY_STRIP_RE = new RegExp("^[" + PY_WS_CLASS + "]+|[" + PY_WS_CLASS + "]+$", "g");
+var PY_WS_RUN_RE = new RegExp("[" + PY_WS_CLASS + "]+", "g");
+function pyStrip(s) { return String(s).replace(PY_STRIP_RE, ""); }
+function pySplitWs(s) {
+  return String(s).split(PY_WS_RUN_RE).filter(function (p) { return p !== ""; });
+}
+function cpLen(s) { return Array.from(String(s)).length; }
+function cpSlice(s, n) { return Array.from(String(s)).slice(0, n).join(""); }
+function cmpPyStr(a, b) {
+  var aa = Array.from(String(a)), bb = Array.from(String(b));
+  var n = Math.min(aa.length, bb.length);
+  for (var i = 0; i < n; i++) {
+    var ca = aa[i].codePointAt(0), cb = bb[i].codePointAt(0);
+    if (ca !== cb) return ca < cb ? -1 : 1;
+  }
+  return aa.length === bb.length ? 0 : (aa.length < bb.length ? -1 : 1);
+}
+function padRightCp(s, width) {
+  s = String(s);
+  var missing = width - cpLen(s);
+  return missing > 0 ? s + " ".repeat(missing) : s;
+}
+function padLeftCp(s, width) {
+  s = String(s);
+  var missing = width - cpLen(s);
+  return missing > 0 ? " ".repeat(missing) + s : s;
+}
+var NON_PRINTABLE_RE = /[\p{C}\p{Z}]/u;
+function hexPad(cp, w) { var h = cp.toString(16); while (h.length < w) h = "0" + h; return h; }
+function pyRepr(s) {
+  s = String(s);
+  var quote = "'";
+  if (s.indexOf("'") >= 0 && s.indexOf('"') < 0) quote = '"';
+  var out = quote;
+  for (const ch of s) {
+    var cp = ch.codePointAt(0);
+    if (ch === quote || ch === "\\") out += "\\" + ch;
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (cp === 0x20 || !NON_PRINTABLE_RE.test(ch)) out += ch;
+    else if (cp < 0x100) out += "\\x" + hexPad(cp, 2);
+    else if (cp < 0x10000) out += "\\u" + hexPad(cp, 4);
+    else out += "\\U" + hexPad(cp, 8);
+  }
+  return out + quote;
+}
+function UsageError(message) { var e = new Error(message); e.isUsageError = true; return e; }
+function pyJsonEscape(s) {
+  var out = '"';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i), ch = s[i];
+    if (ch === '"') out += '\\"';
+    else if (ch === "\\") out += "\\\\";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (ch === "\b") out += "\\b";
+    else if (ch === "\f") out += "\\f";
+    else if (c < 0x20 || c > 0x7e) {
+      var hex = c.toString(16);
+      while (hex.length < 4) hex = "0" + hex;
+      out += "\\u" + hex;
+    } else out += ch;
+  }
+  return out + '"';
+}
+function PyFloat(v) { return { __pyFloat: v }; }
+function pyFloatRepr(v) {
+  if (Number.isNaN(v)) return "nan";
+  if (v === Infinity) return "inf";
+  if (v === -Infinity) return "-inf";
+  if (v === 0) return Object.is(v, -0) ? "-0.0" : "0.0";
+  var sign = v < 0 ? "-" : "";
+  var expText = Math.abs(v).toExponential();
+  var ePos = expText.indexOf("e");
+  var mantissa = expText.slice(0, ePos);
+  var exp = parseInt(expText.slice(ePos + 1), 10);
+  var digits = mantissa.replace(".", "");
+  if (exp < -4 || exp >= 16) {
+    var mant = digits.charAt(0) +
+      (digits.length > 1 ? "." + digits.slice(1) : "");
+    var expDigits = String(Math.abs(exp));
+    if (expDigits.length < 2) expDigits = "0" + expDigits;
+    return sign + mant + "e" + (exp < 0 ? "-" : "+") + expDigits;
+  }
+  var intDigits = exp + 1;
+  if (intDigits <= 0)
+    return sign + "0." + "0".repeat(-intDigits) + digits;
+  if (digits.length <= intDigits)
+    return sign + digits + "0".repeat(intDigits - digits.length) + ".0";
+  return sign + digits.slice(0, intDigits) + "." + digits.slice(intDigits);
+}
+function pyJson(value, ind) {
+  var pad = " ".repeat(ind), pad2 = " ".repeat(ind + 2);
+  if (value === null || value === undefined) return "null";
+  if (value === true) return "true";
+  if (value === false) return "false";
+  if (typeof value === "object" && "__pyFloat" in value) {
+    var fv = value.__pyFloat;
+    if (Number.isNaN(fv)) return "NaN";
+    if (fv === Infinity) return "Infinity";
+    if (fv === -Infinity) return "-Infinity";
+    return pyFloatRepr(fv);
+  }
+  if (typeof value === "number" || typeof value === "bigint")
+    return String(value);
+  if (typeof value === "string") return pyJsonEscape(value);
+  if (Array.isArray(value)) {
+    if (!value.length) return "[]";
+    return "[\n" + value.map(function (item) {
+      return pad2 + pyJson(item, ind + 2);
+    }).join(",\n") + "\n" + pad + "]";
+  }
+  var keys = value instanceof Map ? Array.from(value.keys())
+                                  : Object.keys(value);
+  if (!keys.length) return "{}";
+  return "{\n" + keys.map(function (k) {
+    var v = value instanceof Map ? value.get(k) : value[k];
+    return pad2 + pyJsonEscape(k) + ": " + pyJson(v, ind + 2);
+  }).join(",\n") + "\n" + pad + "}";
+}
+
+// Datetimes keep their wall clock parts (what strftime and
+// .date() see) plus epochUs, the instant in microseconds,
+// so timezone offsets compare the way Python compares them.
+function daysFromCivil(y, m, d) {
+  var yy = m <= 2 ? y - 1 : y;
+  var era = Math.floor(yy / 400);
+  var yoe = yy - era * 400;
+  var mp = m > 2 ? m - 3 : m + 9;
+  var doy = Math.floor((153 * mp + 2) / 5) + d - 1;
+  var doe = yoe * 365 + Math.floor(yoe / 4) -
+    Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+function civilFromDays(z) {
+  var zz = z + 719468;
+  var era = Math.floor(zz / 146097);
+  var doe = zz - era * 146097;
+  var yoe = Math.floor((doe - Math.floor(doe / 1460) +
+    Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  var y = yoe + era * 400;
+  var doy = doe - (365 * yoe + Math.floor(yoe / 4) -
+    Math.floor(yoe / 100));
+  var mp = Math.floor((5 * doy + 2) / 153);
+  var d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  var m = mp < 10 ? mp + 3 : mp - 9;
+  return [m <= 2 ? y + 1 : y, m, d];
+}
+function makeDateTime(y, mo, d, h, mi, s, us, offsetUs) {
+  h = h || 0; mi = mi || 0; s = s || 0; us = us || 0;
+  offsetUs = offsetUs || 0;
+  if (y < 1 || y > 9999 || mo < 1 || mo > 12 || d < 1)
+    return null;
+  var leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30,
+             31, 30, 31];
+  if (d > dim[mo - 1]) return null;
+  if (h > 23 || mi > 59 || s > 59 || us > 999999) return null;
+  var days = daysFromCivil(y, mo, d);
+  return { y: y, mo: mo, d: d, h: h, mi: mi, s: s, us: us,
+           offsetUs: offsetUs,
+           days: days,
+           epochUs: (BigInt(days * 86400 + h * 3600 +
+                     mi * 60 + s) * 1000000n +
+                     BigInt(us)) - BigInt(offsetUs) };
+}
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function padYear(y) {
+  var t = String(y);
+  while (t.length < 4) t = "0" + t;
+  return t;
+}
+function isoDay(dt) {
+  return padYear(dt.y) + "-" + pad2(dt.mo) + "-" + pad2(dt.d);
+}
+function fmtDayTime(dt) {
+  return isoDay(dt) + " " + pad2(dt.h) + ":" + pad2(dt.mi);
+}
+function diffDays(a, b) {
+  // Python timedelta.days floors toward negative infinity.
+  var diff = a.epochUs - b.epochUs;
+  var q = diff / 86400000000n;
+  if (diff % 86400000000n !== 0n && diff < 0n) q -= 1n;
+  return Number(q);
+}
+function isoCalendarDays(days) {
+  var dow = ((days + 3) % 7 + 7) % 7 + 1;
+  var thursday = days + (4 - dow);
+  var isoYear = civilFromDays(thursday)[0];
+  var jan1 = daysFromCivil(isoYear, 1, 1);
+  var week = Math.floor((thursday - jan1) / 7) + 1;
+  return [isoYear, week];
+}
+
+var MONTHS_SHORT = ["jan", "feb", "mar", "apr", "may", "jun",
+                    "jul", "aug", "sep", "oct", "nov", "dec"];
+var MONTHS_LONG = ["january", "february", "march", "april",
+                   "may", "june", "july", "august",
+                   "september", "october", "november",
+                   "december"];
+var TIMESTAMP_FORMATS = [
+  "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M",
+  "%Y-%m-%d", "%d/%b/%y %I:%M %p", "%d/%b/%Y %I:%M %p",
+  "%d/%b/%y %H:%M", "%d/%b/%Y %H:%M", "%d/%b/%y", "%d/%b/%Y",
+  "%d %b %Y %H:%M", "%d %b %Y", "%b %d %Y %I:%M %p",
+  "%b %d %Y %H:%M", "%b %d %Y", "%B %d %Y %I:%M %p",
+  "%B %d %Y", "%d %B %Y", "%b %d", "%d %b",
+  "%Y/%m/%d %H:%M", "%Y/%m/%d",
+  "%d/%m/%Y %H:%M", "%m/%d/%Y %H:%M", "%d/%m/%Y", "%m/%d/%Y",
+  "%d-%m-%Y", "%m-%d-%Y", "%d.%m.%Y", "%Y.%m.%d"
+];
+
+function parseIsoTime(rest) {
+  // Time part after the date separator, with an optional
+  // timezone offset. Returns null when it does not parse.
+  var m = /^(\d{2})(?::(\d{2})(?::(\d{2}))?|(\d{2})(\d{2})?)?(?:[.,](\d+))?(.*)$/
+    .exec(rest);
+  if (!m) return null;
+  var h = parseInt(m[1], 10);
+  var mi = m[2] !== undefined ? parseInt(m[2], 10)
+         : (m[4] !== undefined ? parseInt(m[4], 10) : 0);
+  var hasMinute = m[2] !== undefined || m[4] !== undefined;
+  var s = m[3] !== undefined ? parseInt(m[3], 10)
+        : (m[5] !== undefined ? parseInt(m[5], 10) : 0);
+  var hasSecond = m[3] !== undefined || m[5] !== undefined;
+  var us = 0;
+  if (m[6] !== undefined) {
+    var frac = m[6];
+    if (hasSecond) {
+      us = parseInt((frac + "000000").slice(0, 6), 10);
+    } else {
+      var unitUs = hasMinute ? 60000000 : 3600000000;
+      var extra = Math.floor(
+        parseInt(frac.slice(0, 9), 10) * unitUs /
+        Math.pow(10, Math.min(frac.length, 9)));
+      if (hasMinute) { s = Math.floor(extra / 1000000); us = extra % 1000000; }
+      else {
+        mi = Math.floor(extra / 60000000);
+        var rem = extra % 60000000;
+        s = Math.floor(rem / 1000000); us = rem % 1000000;
+      }
+    }
+  }
+  var tz = m[7];
+  var offsetUs = 0;
+  if (tz !== "") {
+    var tm = /^([+-])(\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d+))?)?|(\d{2})(\d{2})?)?$/
+      .exec(tz);
+    if (!tm) return null;
+    var oh = parseInt(tm[2], 10);
+    var om = tm[3] !== undefined ? parseInt(tm[3], 10)
+           : (tm[6] !== undefined ? parseInt(tm[6], 10) : 0);
+    var os = tm[4] !== undefined ? parseInt(tm[4], 10)
+           : (tm[7] !== undefined ? parseInt(tm[7], 10) : 0);
+    var ous = tm[5] !== undefined
+      ? parseInt((tm[5] + "000000").slice(0, 6), 10) : 0;
+    var totalUs = ((oh * 3600 + om * 60 + os) * 1000000) + ous;
+    if (totalUs >= 86400000000) return null;
+    offsetUs = tm[1] === "-" ? -totalUs : totalUs;
+  }
+  return [h, mi, s, us, offsetUs];
+}
+
+function parseIsoDatetime(text) {
+  var m = /^(\d{4})-?W(\d{2})-?(\d)([\s\S]*)$/.exec(text);
+  if (m) {
+    var wy = parseInt(m[1], 10), week = parseInt(m[2], 10);
+    var wdow = parseInt(m[3], 10);
+    if (week < 1 || week > 53 || wdow < 1 || wdow > 7)
+      return null;
+    var jan4 = daysFromCivil(wy, 1, 4);
+    var jan4Dow = ((jan4 + 3) % 7 + 7) % 7;
+    var days = jan4 - jan4Dow + (week - 1) * 7 + (wdow - 1);
+    var cal = isoCalendarDays(days);
+    if (cal[0] !== wy || cal[1] !== week) return null;
+    var ymd = civilFromDays(days);
+    return finishIso(ymd[0], ymd[1], ymd[2], m[4]);
+  }
+  m = /^(\d{4})(?:-(\d{2})-(\d{2})|(\d{2})(\d{2}))([\s\S]*)$/
+    .exec(text);
+  if (!m) return null;
+  var y = parseInt(m[1], 10);
+  var mo = parseInt(m[2] !== undefined ? m[2] : m[4], 10);
+  var d = parseInt(m[3] !== undefined ? m[3] : m[5], 10);
+  return finishIso(y, mo, d, m[6]);
+}
+function finishIso(y, mo, d, rest) {
+  if (rest === "") return makeDateTime(y, mo, d, 0, 0, 0, 0, 0);
+  // Python fromisoformat accepts any single separator
+  // character between the date and the time.
+  var time = parseIsoTime(rest.slice(1));
+  if (time === null) return null;
+  return makeDateTime(y, mo, d, time[0], time[1], time[2],
+                      time[3], time[4]);
+}
+
+function strptimePattern(fmt) {
+  var pattern = "^", fields = [];
+  for (var i = 0; i < fmt.length; i++) {
+    var ch = fmt[i];
+    if (ch === "%" && i + 1 < fmt.length) {
+      var code = fmt[++i];
+      fields.push(code);
+      if (code === "Y") pattern += "(\\d{4})";
+      else if (code === "y") pattern += "(\\d{1,2})";
+      else if (code === "b") pattern += "(" + MONTHS_SHORT.join("|") + ")";
+      else if (code === "B") pattern += "(" + MONTHS_LONG.join("|") + ")";
+      else if (code === "p") pattern += "(am|pm)";
+      else pattern += "(\\d{1,2})";
+    } else if (ch === " ") {
+      pattern += "[" + PY_WS_CLASS + "]+";
+    } else {
+      pattern += ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+  }
+  return [new RegExp(pattern + "$", "i"), fields];
+}
+var STRPTIME_PATTERNS = TIMESTAMP_FORMATS.map(strptimePattern);
+
+function tryStrptime(text) {
+  for (var i = 0; i < STRPTIME_PATTERNS.length; i++) {
+    var m = STRPTIME_PATTERNS[i][0].exec(text);
+    if (!m) continue;
+    var fields = STRPTIME_PATTERNS[i][1];
+    var y = 1900, mo = 1, d = 1, h = 0, mi = 0, s = 0;
+    var hour12 = null, ampm = null, valid = true;
+    for (var j = 0; j < fields.length; j++) {
+      var value = m[j + 1], code = fields[j];
+      if (code === "Y") y = parseInt(value, 10);
+      else if (code === "y") {
+        var yy = parseInt(value, 10);
+        y = yy <= 68 ? 2000 + yy : 1900 + yy;
+      } else if (code === "m") mo = parseInt(value, 10);
+      else if (code === "d") d = parseInt(value, 10);
+      else if (code === "b")
+        mo = MONTHS_SHORT.indexOf(value.toLowerCase()) + 1;
+      else if (code === "B")
+        mo = MONTHS_LONG.indexOf(value.toLowerCase()) + 1;
+      else if (code === "H") h = parseInt(value, 10);
+      else if (code === "I") hour12 = parseInt(value, 10);
+      else if (code === "M") mi = parseInt(value, 10);
+      else if (code === "S") s = parseInt(value, 10);
+      else if (code === "p") ampm = value.toLowerCase();
+    }
+    if (hour12 !== null) {
+      if (hour12 < 1 || hour12 > 12) valid = false;
+      else if (ampm === "pm") h = hour12 === 12 ? 12 : hour12 + 12;
+      else h = hour12 === 12 ? 0 : hour12;
+    }
+    if (!valid) continue;
+    var parsed = makeDateTime(y, mo, d, h, mi, s, 0, 0);
+    if (parsed !== null) return parsed;
+  }
+  return null;
+}
+
+function parseTimestamp(text) {
+  if (text === null || text === undefined) return null;
+  text = pyStrip(text);
+  if (!text) return null;
+  var candidate = pySplitWs(text.replace(/,/g, " ")).join(" ");
+  var isoCandidate = text;
+  if (/[Zz]$/.test(isoCandidate))
+    isoCandidate = isoCandidate.slice(0, -1) + "+00:00";
+  var parsed = parseIsoDatetime(isoCandidate);
+  if (parsed !== null) return parsed;
+  return tryStrptime(candidate);
+}
+
+var DIGIT_BLOCK_STARTS = [
+  0x0030, 0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6,
+  0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6,
+  0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040,
+  0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80,
+  0x1A90, 0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620,
+  0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0,
+  0xFF10, 0x104A0, 0x10D30, 0x11066, 0x110F0,
+  0x11136, 0x111D0, 0x112F0, 0x11450, 0x114D0,
+  0x11650, 0x116C0, 0x11730, 0x118E0, 0x11950,
+  0x11C50, 0x11D50, 0x11DA0, 0x11F50, 0x16A60,
+  0x16AC0, 0x16B50, 0x1D7CE, 0x1D7D8, 0x1D7E2,
+  0x1D7EC, 0x1D7F6, 0x1E140, 0x1E2F0
+];
+function asciiDigits(text) {
+  var out = "";
+  for (const ch of text) {
+    var cp = ch.codePointAt(0), mapped = null;
+    for (var i = 0; i < DIGIT_BLOCK_STARTS.length; i++) {
+      var start = DIGIT_BLOCK_STARTS[i];
+      if (cp >= start && cp <= start + 9) {
+        mapped = String(cp - start);
+        break;
+      }
+    }
+    out += mapped === null ? ch : mapped;
+  }
+  return out;
+}
+function pyFloat(text) {
+  if (text === null || text === undefined) return null;
+  var value = asciiDigits(pyStrip(text));
+  var m = /^([+-]?)(inf(?:inity)?|nan)$/i.exec(value);
+  if (m) {
+    if (/nan/i.test(m[2])) return NaN;
+    return m[1] === "-" ? -Infinity : Infinity;
+  }
+  var digitPart = "\\d(?:_?\\d)*";
+  var pattern = new RegExp(
+    "^[+-]?(?:(?:" + digitPart + ")?\\.(?:" + digitPart +
+    ")|(?:" + digitPart + ")\\.?)(?:[eE][+-]?(?:" +
+    digitPart + "))?$");
+  if (!pattern.test(value)) return null;
+  return Number(value.replace(/_/g, ""));
+}
+
+var VERSION = "1.0.0";
+var DEFAULT_STALE_DAYS = 30;
+var DEFAULT_BLANK_WARN = 50;
+var DEFAULT_LONG_TEXT = 1000;
+var DEFAULT_MAX_EXAMPLES = 5;
+var FAR_FUTURE_DAYS = 3650;
+var FAR_PAST_YEAR = 1950;
+var LONG_OVERDUE_DAYS = 30;
+var SELECT_MAX_DISTINCT = 12;
+var SELECT_MAX_SHARE = 0.5;
+var SELECT_MAX_LENGTH = 60;
+var PLACEHOLDER_TITLES = ["untitled", "newpage", "newtask",
+  "none", "na", "test", "testing", "tbd", "placeholder",
+  "xxx", "page", "task"];
+var STATUS_OPEN_WORDS = ["not done", "incomplete",
+  "unfinished", "in progress", "doing", "to do", "todo",
+  "not started", "backlog", "new", "open", "in review",
+  "review", "waiting", "blocked", "stuck", "pending",
+  "on hold", "paused", "planned", "ready", "active"];
+var STATUS_DONE_WORDS = ["done", "complete", "completed",
+  "finished", "closed", "shipped", "resolved", "archived",
+  "launched", "cancelled", "canceled", "rejected",
+  "delivered", "published"];
+var STUCK_WORDS = ["stuck", "blocked"];
+var NO_PERSON = ["", "unassigned", "none", "-",
+  "anonymous", "n/a", "na"];
+var TRUE_WORDS = ["true", "yes", "y", "1", "checked", "x",
+  "✓", "✔", "☑"];
+var FALSE_WORDS = ["false", "no", "n", "0", "unchecked", "☐"];
+var EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+var PLAIN_NUMBER_RE = /^[+-]?(\p{Nd}+(\.\p{Nd}+)?|\.\p{Nd}+)$/u;
+var FORMATTED_NUMBER_RE = new RegExp(
+  "^\\(?[$€£¥]?\\s*[+-]?\\p{Nd}{1,3}(,\\p{Nd}{3})+(\\.\\p{Nd}+)?\\)?%?$|" +
+  "^\\(?[$€£¥]\\s*[+-]?\\p{Nd}+(\\.\\p{Nd}+)?\\)?%?$|" +
+  "^\\(?[+-]?\\p{Nd}+(\\.\\p{Nd}+)?%\\)?$", "u");
+var LEADING_ZERO_RE = /^0\p{Nd}+$/u;
+var DATE_SHAPED_RE = new RegExp(
+  "^\\p{Nd}{1,4}[-/.]\\p{Nd}{1,2}[-/.]\\p{Nd}{1,4}" +
+  "([ T]\\p{Nd}{1,2}:\\p{Nd}{2}(:\\p{Nd}{2})?)?$" +
+  "|^\\p{Nd}{1,2}[- ]?[A-Za-z]{3,9}[- ,]+\\p{Nd}{2,4}$" +
+  "|^[A-Za-z]{3,9}[- ]+\\p{Nd}{1,2},?\\s+\\p{Nd}{2,4}$" +
+  "|^\\p{Nd}{4}-\\p{Nd}{2}-\\p{Nd}{2}T\\p{Nd}{2}:\\p{Nd}{2}", "u");
+var MONTH_WORDS = ["jan", "feb", "mar", "apr", "may", "jun",
+  "jul", "aug", "sep", "oct", "nov", "dec", "january",
+  "february", "march", "april", "june", "july", "august",
+  "september", "october", "november", "december"];
+var RANGE_SPLIT_RE = /\s*(?:→|->)\s*|\s+to\s+|\s+-\s+/i;
+var FIELD_HEADERS = [
+  ["title", ["name", "title", "page", "page title", "task",
+    "task name", "item", "item name"]],
+  ["status", ["status", "state", "stage", "task status"]],
+  ["assignee", ["assignee", "assignees", "owner", "person",
+    "people", "assigned to", "responsible", "assigned"]],
+  ["due", ["due date", "due", "deadline", "date", "due on",
+    "target date", "end date", "ship date"]],
+  ["created", ["created", "created time", "created at",
+    "date created", "creation date", "created on",
+    "created by date"]],
+  ["edited", ["last edited", "last edited time",
+    "last edited at", "updated", "updated at", "date updated",
+    "last updated", "last modified", "modified",
+    "modified at"]],
+  ["completed", ["completed", "completed at",
+    "date completed", "completion date", "done date",
+    "date done", "finished date", "closed date",
+    "date closed"]],
+  ["done_box", ["done", "complete", "is done", "finished",
+    "checkbox"]],
+  ["page_id", ["id", "unique id", "page id", "task id",
+    "item id", "notion id"]]
+];
+var SKIPPED_BY_FIELD = [
+  ["status", "status checks (no Status column)"],
+  ["assignee", "unassigned checks (no Assignee or Owner column)"],
+  ["due", "overdue and due date checks (no Due Date or Date column)"],
+  ["edited", "stale checks (no Last Edited column)"],
+  ["created", "created date checks (no Created column)"],
+  ["done_box", "done checkbox checks (no Done checkbox column)"],
+  ["page_id", "unique id checks (no ID column)"]
+];
+var SKIPPED_BY_TYPE = [
+  ["email", "invalid email checks (no email-shaped column)"],
+  ["url", "broken URL checks (no URL-shaped column)"],
+  ["number", "text-in-numeric-column checks (no numeric column)"],
+  ["select", "select case and near-duplicate checks (no select-like column)"],
+  ["multi-select", "multi-select tag checks (no multi-select column)"]
+];
+
+function pyRound(x) {
+  var f = Math.floor(x), diff = x - f;
+  if (diff < 0.5) return f;
+  if (diff > 0.5) return f + 1;
+  return f % 2 === 0 ? f : f + 1;
+}
+function sortedStrs(arr) {
+  return arr.slice().sort(cmpPyStr);
+}
+function parseDateRange(text) {
+  if (text === null || text === undefined) return null;
+  var cleaned = pySplitWs(pyStrip(text)).join(" ");
+  if (!cleaned) return null;
+  var parts = cleaned.split(RANGE_SPLIT_RE)
+    .map(function (p) { return pyStrip(p); })
+    .filter(function (p) { return p !== ""; });
+  if (parts.length === 1) {
+    var single = parseTimestamp(parts[0]);
+    if (single === null) return null;
+    return [single, single];
+  }
+  if (parts.length !== 2) return null;
+  var start = parseTimestamp(parts[0]);
+  var end = parseTimestamp(parts[1]);
+  if (end === null) return null;
+  function replaceYear(dt, year) {
+    return makeDateTime(year, dt.mo, dt.d, dt.h, dt.mi,
+                        dt.s, dt.us, dt.offsetUs || 0);
+  }
+  if (start === null) {
+    start = parseTimestamp(parts[0] + " " + end.y);
+    if (start === null) return null;
+    if (start.epochUs > end.epochUs) {
+      start = replaceYear(start, end.y - 1);
+      if (start === null) return null;
+    }
+  } else if (!/\p{Nd}{4}/u.test(parts[0])) {
+    start = replaceYear(start, end.y);
+    if (start === null) return null;
+    if (start.epochUs > end.epochUs) {
+      start = replaceYear(start, end.y - 1);
+      if (start === null) return null;
+    }
+  }
+  return [start, end];
+}
+function normalizeHeader(name) {
+  var cleaned = pyStrip(name).toLowerCase()
+    .replace(/^\ufeff+/, "");
+  "_-()/:.?".split("").forEach(function (ch) {
+    cleaned = cleaned.split(ch).join(" ");
+  });
+  return pySplitWs(cleaned).join(" ");
+}
+var ALNUM_RE = /[\p{L}\p{N}]/u;
+function normalizeValue(text) {
+  if (text === null || text === undefined) return "";
+  var lowered = pyStrip(text).toLowerCase(), out = "";
+  for (const ch of lowered) {
+    if (ALNUM_RE.test(ch)) out += ch;
+  }
+  return out;
+}
+function isPlaceholderTitle(text) {
+  return PLACEHOLDER_TITLES.indexOf(normalizeValue(text)) >= 0;
+}
+function cleanLabel(text) {
+  if (text === null || text === undefined) return "";
+  return pySplitWs(pyStrip(text).toLowerCase()
+    .replace(/-/g, " ").replace(/_/g, " ")).join(" ");
+}
+function classifyStatus(text) {
+  var cleaned = cleanLabel(text);
+  if (!cleaned) return "missing";
+  for (var i = 0; i < STATUS_OPEN_WORDS.length; i++) {
+    if (cleaned.indexOf(STATUS_OPEN_WORDS[i]) >= 0)
+      return "open";
+  }
+  for (var j = 0; j < STATUS_DONE_WORDS.length; j++) {
+    if (cleaned.indexOf(STATUS_DONE_WORDS[j]) >= 0)
+      return "done";
+  }
+  return "unknown";
+}
+function isStuckStatus(text) {
+  var cleaned = cleanLabel(text);
+  return STUCK_WORDS.some(function (word) {
+    return cleaned.indexOf(word) >= 0;
+  });
+}
+function splitListCell(text) {
+  if (text === null || text === undefined) return [];
+  return String(text).split(/[;,]/)
+    .map(function (item) { return pyStrip(item); })
+    .filter(function (item) { return item !== ""; });
+}
+function personIsMissing(text) {
+  if (text === null || text === undefined) return true;
+  var people = splitListCell(text);
+  if (!people.length) return true;
+  return people.every(function (person) {
+    return NO_PERSON.indexOf(pyStrip(person).toLowerCase()) >= 0;
+  });
+}
+function isValidEmail(text) {
+  return EMAIL_RE.test(pyStrip(text));
+}
+function isValidUrl(text) {
+  var cleaned = pyStrip(text);
+  if (!cleaned || cleaned.indexOf(" ") >= 0) return false;
+  var m = /^([A-Za-z][A-Za-z0-9+.-]*):([\s\S]*)$/.exec(cleaned);
+  var scheme = m ? m[1].toLowerCase() : "";
+  var rest = m ? m[2] : cleaned;
+  if (scheme !== "http" && scheme !== "https") return false;
+  var netloc = "";
+  if (rest.slice(0, 2) === "//") {
+    netloc = rest.slice(2).split(/[/?#]/)[0];
+  }
+  var host = netloc.split("@").pop().split(":")[0];
+  if (host.indexOf(".") < 0) return false;
+  var tld = host.split(".").pop();
+  return cpLen(tld) >= 2 && /^[\p{L}]+$/u.test(tld);
+}
+function looksLikeUrl(text) {
+  var cleaned = pyStrip(text).toLowerCase();
+  return cleaned.indexOf("://") >= 0 ||
+    cleaned.indexOf("www.") === 0 ||
+    cleaned.indexOf("http") === 0 ||
+    cleaned.indexOf("ftp.") === 0 ||
+    /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/.test(cleaned);
+}
+function looksLikeDate(text) {
+  var cleaned = pyStrip(text);
+  if (parseDateRange(cleaned) !== null) return true;
+  if (DATE_SHAPED_RE.test(cleaned)) return true;
+  var lowered = cleaned.toLowerCase();
+  return MONTH_WORDS.some(function (word) {
+    return lowered.indexOf(word) >= 0;
+  }) && /\p{N}/u.test(cleaned);
+}
+function dateFormatFamily(text) {
+  var cleaned = pyStrip(text);
+  var parts = cleaned.split(RANGE_SPLIT_RE);
+  if (parts.length) cleaned = pyStrip(parts[0]);
+  if (/^\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}/u.test(cleaned))
+    return "ISO (YYYY-MM-DD)";
+  if (cleaned.indexOf("/") >= 0)
+    return "slash (D/M/YYYY or M/D/YYYY)";
+  if (/^\p{Nd}{1,2}\.\p{Nd}{1,2}\.\p{Nd}{2,4}/u.test(cleaned) ||
+      /^\p{Nd}{4}\.\p{Nd}{1,2}\.\p{Nd}{1,2}/u.test(cleaned))
+    return "dotted";
+  var lowered = cleaned.toLowerCase();
+  if (MONTH_WORDS.some(function (word) {
+    return lowered.indexOf(word) >= 0;
+  })) return "month name";
+  if (/^\p{Nd}{1,2}-\p{Nd}{1,2}-\p{Nd}{2,4}/u.test(cleaned))
+    return "dashed (D-M-YYYY or M-D-YYYY)";
+  return "other";
+}
+function isPlainNumber(text) {
+  return PLAIN_NUMBER_RE.test(pyStrip(text));
+}
+function isFormattedNumber(text) {
+  var cleaned = pyStrip(text);
+  if (isPlainNumber(cleaned)) return false;
+  return FORMATTED_NUMBER_RE.test(cleaned);
+}
+function parseCheckbox(text) {
+  var cleaned = pyStrip(text).toLowerCase();
+  if (TRUE_WORDS.indexOf(cleaned) >= 0) return true;
+  if (FALSE_WORDS.indexOf(cleaned) >= 0) return false;
+  return null;
+}
+function looksLikeMultiSelect(values) {
+  var filled = values.map(pyStrip)
+    .filter(function (v) { return v !== ""; });
+  if (filled.length < 4) return false;
+  var joined = filled.filter(function (v) {
+    return v.indexOf(",") >= 0;
+  });
+  if (joined.length * 2 < filled.length) return false;
+  for (var i = 0; i < filled.length; i++) {
+    if (cpLen(filled[i]) > 120) return false;
+    var tokens = splitListCell(filled[i]);
+    for (var j = 0; j < tokens.length; j++) {
+      if (cpLen(tokens[j]) > 40 ||
+          pySplitWs(tokens[j]).length > 4) return false;
+    }
+  }
+  return true;
+}
+function valueShape(text) {
+  var cleaned = pyStrip(text);
+  if (!cleaned) return "blank";
+  if (cleaned.indexOf("@") >= 0 &&
+      cleaned.indexOf(" ") < 0) return "email";
+  if (isPlainNumber(cleaned) || isFormattedNumber(cleaned))
+    return "number";
+  if (looksLikeDate(cleaned)) return "date";
+  if (looksLikeUrl(cleaned)) return "url";
+  if (parseCheckbox(cleaned) !== null) return "checkbox";
+  return "text";
+}
+function detectColumnType(values) {
+  var filled = values.map(pyStrip)
+    .filter(function (v) { return v !== ""; });
+  if (!filled.length) return "blank";
+  var shapes = {};
+  filled.forEach(function (v) {
+    var s = valueShape(v);
+    shapes[s] = (shapes[s] || 0) + 1;
+  });
+  var kinds = ["email", "url", "date", "number", "checkbox"];
+  for (var i = 0; i < kinds.length; i++) {
+    var kind = kinds[i], count = shapes[kind] || 0;
+    if (count * 2 >= filled.length && count >= 1) {
+      if (kind === "checkbox" && filled.length < 3 &&
+          filled.every(function (v) {
+            return ["1", "0", "x", "y", "n"]
+              .indexOf(v.toLowerCase()) >= 0;
+          })) continue;
+      return kind;
+    }
+  }
+  if (looksLikeMultiSelect(filled)) return "multi-select";
+  var distinct = new Set(filled);
+  var longest = Math.max.apply(null, filled.map(cpLen));
+  if (distinct.size <= SELECT_MAX_DISTINCT &&
+      distinct.size <= SELECT_MAX_SHARE * filled.length &&
+      longest <= SELECT_MAX_LENGTH && filled.length >= 4)
+    return "select";
+  return "text";
+}
+function defaultOpts() {
+  return { primary: null, stale_days: DEFAULT_STALE_DAYS,
+    blank_warn: DEFAULT_BLANK_WARN,
+    long_text: DEFAULT_LONG_TEXT,
+    max_examples: DEFAULT_MAX_EXAMPLES, verbose: false };
+}
+function fieldColumns(header) {
+  var normalized = header.map(normalizeHeader);
+  var columns = {};
+  FIELD_HEADERS.forEach(function (entry) {
+    var field = entry[0], spellings = entry[1], indexes = [];
+    spellings.forEach(function (spelling) {
+      normalized.forEach(function (name, index) {
+        if (name === spelling) indexes.push(index);
+      });
+    });
+    if (indexes.length) {
+      indexes = Array.from(new Set(indexes));
+      indexes.sort(function (a, b) { return a - b; });
+      columns[field] = indexes;
+    }
+  });
+  return [columns, normalized];
+}
+function parseCsvText(text, asOf, opts) {
+  var rows = parseCsvRows(String(text));
+  var findings = [], records = [];
+  if (!rows.length)
+    throw UsageError("<text> is empty, no header row found");
+  var header = rows[0].map(function (name) {
+    return pyStrip(name).replace(/^\ufeff+/, "");
+  });
+  if (!header.length ||
+      header.every(function (name) { return !name; }))
+    throw UsageError("<text> has no header row, so it does " +
+      "not look like a Notion database export");
+  var columns = fieldColumns(header)[0];
+  var titleIndex;
+  if (opts.primary) {
+    var wanted = normalizeHeader(opts.primary);
+    var matches = [];
+    header.forEach(function (name, index) {
+      if (normalizeHeader(name) === wanted) matches.push(index);
+    });
+    if (!matches.length)
+      throw UsageError("<text> has no column named " +
+        pyRepr(opts.primary) + " for --primary (columns are: " +
+        header.map(function (name) {
+          return name || "(blank)";
+        }).join(", ") + ")");
+    titleIndex = matches[0];
+  } else if ("title" in columns) {
+    titleIndex = columns.title[0];
+  } else {
+    titleIndex = 0;
+  }
+  var seenHeaders = {};
+  header.forEach(function (name, index) {
+    if (!name) {
+      findings.push({ record: "database",
+        code: "blank-column-name", severity: "warning",
+        message: "column " + (index + 1) +
+          " has a blank name, so imports and scripts " +
+          "cannot address it by name", line: null });
+      return;
+    }
+    var key = normalizeHeader(name);
+    if (key in seenHeaders) {
+      findings.push({ record: "database",
+        code: "duplicate-column-name", severity: "error",
+        message: "column name " + pyRepr(name) +
+          " appears more than once (columns " +
+          (seenHeaders[key] + 1) + " and " + (index + 1) +
+          "), so imports mapping by name will silently " +
+          "pick one", line: null });
+    } else {
+      seenHeaders[key] = index;
+    }
+  });
+  function cell(row, field) {
+    var indexes = columns[field] || [];
+    for (var k = 0; k < indexes.length; k++) {
+      var value = pyStrip(row[indexes[k]]);
+      if (value) return value;
+    }
+    return "";
+  }
+  rows.slice(1).forEach(function (row, idx) {
+    var lineNumber = idx + 2;
+    if (!row.length) return;
+    if (row.length !== header.length) {
+      findings.push({ record: "row " + lineNumber,
+        code: "malformed-row", severity: "error",
+        message: "row has " + row.length +
+          " fields but the header has " + header.length +
+          ", so the row was skipped", line: lineNumber });
+      return;
+    }
+    var title = pyStrip(row[titleIndex]);
+    var record = {
+      label: title || "row " + lineNumber,
+      title: title, title_index: titleIndex,
+      headers: header, values: row, line: lineNumber,
+      status: cell(row, "status"),
+      assignee: cell(row, "assignee"),
+      due_raw: cell(row, "due"),
+      created_raw: cell(row, "created"),
+      edited_raw: cell(row, "edited"),
+      completed_raw: cell(row, "completed"),
+      done_box_raw: cell(row, "done_box"),
+      page_id: cell(row, "page_id")
+    };
+    record.status_class = classifyStatus(record.status);
+    FIELD_HEADERS.forEach(function (entry) {
+      record["has_" + entry[0] + "_column"] =
+        entry[0] in columns;
+    });
+    records.push(record);
+  });
+  return { records: records, findings: findings };
+}
+function columnValues(records, index) {
+  return records.map(function (r) { return r.values[index]; });
+}
+function parsedRange(raw) {
+  if (!raw) return [null, null];
+  var parsed = parseDateRange(raw);
+  if (parsed === null) return [null, null];
+  return parsed;
+}
+function variantChecks(addBase, label, optionValues) {
+  var distinct = Array.from(new Set(optionValues));
+  var byLower = new Map();
+  distinct.forEach(function (value) {
+    var key = value.toLowerCase();
+    if (!byLower.has(key)) byLower.set(key, new Set());
+    byLower.get(key).add(value);
+  });
+  sortedStrs(Array.from(byLower.keys())).forEach(function (key) {
+    var variants = sortedStrs(Array.from(byLower.get(key)));
+    if (variants.length > 1)
+      addBase("select-case-variants", "warning",
+        "column " + pyRepr(label) + " holds " +
+        variants.map(pyRepr).join(" and ") +
+        ", values that differ only by case, so grouped " +
+        "views split one option into several");
+  });
+  var byFolded = new Map();
+  distinct.forEach(function (value) {
+    var key = normalizeValue(value);
+    if (!byFolded.has(key)) byFolded.set(key, new Set());
+    byFolded.get(key).add(value);
+  });
+  sortedStrs(Array.from(byFolded.keys())).forEach(function (key) {
+    var variants = sortedStrs(Array.from(byFolded.get(key)));
+    var lowered = new Set(variants.map(function (v) {
+      return v.toLowerCase();
+    }));
+    if (variants.length > 1 && lowered.size > 1)
+      addBase("select-near-duplicates", "warning",
+        "column " + pyRepr(label) + " holds " +
+        variants.map(pyRepr).join(" and ") +
+        ", values that differ only by whitespace or " +
+        "punctuation, so grouped views split one option " +
+        "into several");
+  });
+}
+function audit(records, asOf, opts) {
+  var findings = [];
+  if (!records.length) return findings;
+  var header = records[0].headers;
+  var titleIndex = records[0].title_index;
+  var titleName = header[titleIndex] || "title";
+  var columns = fieldColumns(header)[0];
+  var types = header.map(function (_, index) {
+    return detectColumnType(columnValues(records, index));
+  });
+  var skipped = [];
+  SKIPPED_BY_FIELD.forEach(function (pair) {
+    if (!(pair[0] in columns)) skipped.push(pair[1]);
+  });
+  SKIPPED_BY_TYPE.forEach(function (pair) {
+    if (types.indexOf(pair[0]) < 0) skipped.push(pair[1]);
+  });
+  records.forEach(function (record) {
+    record.column_types = types;
+    record.skipped_checks = skipped;
+  });
+  function add(record, code, severity, message) {
+    findings.push({ record: record.label, code: code,
+      severity: severity, message: message,
+      line: record.line });
+  }
+  function addBase(code, severity, message) {
+    findings.push({ record: "database", code: code,
+      severity: severity, message: message, line: null });
+  }
+  records.forEach(function (record) {
+    var dueRange = parsedRange(record.due_raw);
+    record.due_start = dueRange[0];
+    record.due = dueRange[1];
+    record.created = parsedRange(record.created_raw)[0];
+    record.edited = parsedRange(record.edited_raw)[0];
+    record.completed = parsedRange(record.completed_raw)[0];
+    record.done_box = record.done_box_raw
+      ? parseCheckbox(record.done_box_raw) : null;
+    if (record.has_status_column)
+      record.is_done = record.status_class === "done";
+    else if (record.has_done_box_column)
+      record.is_done = record.done_box === true;
+    else if (record.has_completed_column)
+      record.is_done = record.completed !== null;
+    else
+      record.is_done = false;
+  });
+  var firstTitle = new Map();
+  records.forEach(function (record) {
+    var title = record.title;
+    if (!title) {
+      if (record.values.every(function (v) {
+        return !pyStrip(v);
+      })) {
+        add(record, "empty-page", "warning",
+          "page is blank in every column, so it inflates " +
+          "counts and exports as a ghost row");
+      } else {
+        add(record, "blank-title", "error",
+          "title column " + pyRepr(titleName) +
+          " is blank, so the page has no name in " +
+          "relations, search, or linked views");
+      }
+      return;
+    }
+    if (isPlaceholderTitle(title)) {
+      add(record, "placeholder-title", "warning",
+        "title " + pyRepr(title) +
+        " is a bare placeholder, so the page cannot be " +
+        "told apart from unfinished work");
+      return;
+    }
+    if (LEADING_ZERO_RE.test(title))
+      add(record, "title-leading-zero", "warning",
+        "title " + pyRepr(title) +
+        " is a number with leading zeros stored as text, " +
+        "so a spreadsheet round trip will strip the zeros " +
+        "and break lookups");
+    var key = pySplitWs(title.toLowerCase()).join(" ");
+    if (!firstTitle.has(key)) {
+      firstTitle.set(key, record);
+    } else {
+      add(record, "duplicate-title", "error",
+        "title " + pyRepr(title) + " duplicates row " +
+        firstTitle.get(key).line +
+        ", so relations and search cannot tell the two " +
+        "pages apart");
+    }
+  });
+  var firstRow = new Map();
+  records.forEach(function (record) {
+    var key = record.values.map(pyStrip);
+    if (key.every(function (v) { return !v; })) return;
+    var mapKey = JSON.stringify(key);
+    if (!firstRow.has(mapKey)) {
+      firstRow.set(mapKey, record);
+    } else {
+      add(record, "duplicate-row", "error",
+        "row is identical in every column to row " +
+        firstRow.get(mapKey).line +
+        ", so the page was imported or pasted twice");
+    }
+  });
+  if (records[0].has_page_id_column) {
+    var firstId = new Map();
+    records.forEach(function (record) {
+      var pageId = record.page_id;
+      if (!pageId) {
+        if (record.title)
+          add(record, "blank-id", "warning",
+            "page has no unique id, so imports and syncs " +
+            "cannot match it to the same page twice");
+        return;
+      }
+      if (!firstId.has(pageId)) {
+        firstId.set(pageId, record);
+      } else {
+        add(record, "duplicate-id", "error",
+          "unique id " + pyRepr(pageId) + " duplicates row " +
+          firstId.get(pageId).line +
+          ", so a sync keyed on the id will merge two " +
+          "pages into one");
+      }
+    });
+  }
+  records.forEach(function (record) {
+    if (!record.title && record.values.every(function (v) {
+      return !pyStrip(v);
+    })) return;
+    var isOpen = !record.is_done;
+    var created = record.created, edited = record.edited;
+    var due = record.due;
+    if (record.has_status_column &&
+        record.status_class === "missing")
+      add(record, "missing-status", "warning",
+        "page has no status, so it reads as open in " +
+        "every board view");
+    if (isOpen && isStuckStatus(record.status))
+      add(record, "stuck-open", "warning",
+        "page sits at status " + pyRepr(record.status) +
+        ", so it is blocked work that needs an unblock " +
+        "decision, not another week");
+    if (record.has_status_column &&
+        record.has_done_box_column &&
+        record.status_class !== "missing" &&
+        record.done_box !== null) {
+      if (record.done_box && isOpen)
+        add(record, "done-checkbox-open-status", "warning",
+          "done checkbox is ticked but status " +
+          pyRepr(record.status) +
+          " is still open, so the checkbox view and the " +
+          "board view disagree");
+      if (!record.done_box && record.is_done)
+        add(record, "done-status-unchecked-box", "warning",
+          "status " + pyRepr(record.status) +
+          " reads as done but the done checkbox is " +
+          "unticked, so the checkbox view and the board " +
+          "view disagree");
+    }
+    if (record.due_start !== null && due !== null &&
+        due.days < record.due_start.days)
+      add(record, "date-range-end-before-start", "error",
+        "due date range ends " + isoDay(due) +
+        ", before it starts " + isoDay(record.due_start) +
+        ", so the schedule reads backwards");
+    if (created !== null && edited !== null &&
+        edited.epochUs < created.epochUs)
+      add(record, "edited-before-created", "error",
+        "last edited " + fmtDayTime(edited) +
+        " is before created " + fmtDayTime(created) +
+        ", so the page was changed before it existed");
+    [["created", created], ["last edited", edited]]
+      .forEach(function (pair) {
+        if (pair[1] !== null &&
+            pair[1].epochUs > asOf.epochUs)
+          add(record, "future-date", "error",
+            pair[0] + " date " + fmtDayTime(pair[1]) +
+            " is after the audit date " + fmtDayTime(asOf));
+      });
+    if (created !== null && due !== null &&
+        due.days < created.days)
+      add(record, "due-before-created", "warning",
+        "due date " + isoDay(due) + " is before created " +
+        isoDay(created) +
+        ", so the page was overdue the day it was created");
+    if (isOpen && due !== null && due.epochUs < asOf.epochUs) {
+      var days = Math.max(1, asOf.days - due.days);
+      add(record, "overdue-open", "error",
+        "page was due " + isoDay(due) +
+        " and is still open, " + days + " " +
+        (days === 1 ? "day" : "days") + " overdue");
+      if (days >= LONG_OVERDUE_DAYS)
+        add(record, "long-overdue-open", "warning",
+          "open page is " + days +
+          " days past its due date, at least " +
+          LONG_OVERDUE_DAYS +
+          ", so it needs a decision rather than another week");
+    }
+    if (record.is_done && due !== null && due.days > asOf.days)
+      add(record, "done-future-due", "warning",
+        "page is done but its due date " + isoDay(due) +
+        " is still in the future, so the plan was never " +
+        "updated to match the finish");
+    if (isOpen) {
+      var lastTouch = edited || created;
+      if (lastTouch !== null &&
+          diffDays(asOf, lastTouch) >= opts.stale_days)
+        add(record, "stale-open", "warning",
+          "open page has not been edited since " +
+          isoDay(lastTouch) + ", at least " +
+          opts.stale_days + " days before the audit date");
+      if (record.has_assignee_column &&
+          personIsMissing(record.assignee))
+        add(record, "unassigned-open", "warning",
+          "open page has no assignee, so nobody owns " +
+          "the next step");
+      if (record.has_due_column && !record.due_raw)
+        add(record, "missing-due-date", "warning",
+          "open page has no due date, so nothing forces " +
+          "a decision on it");
+    }
+  });
+  var createdIndexes = new Set(columns.created || []);
+  var editedIndexes = new Set(columns.edited || []);
+  records.forEach(function (record) {
+    var whitespaceColumns = [];
+    record.values.forEach(function (raw, index) {
+      var name = header[index] || "column " + (index + 1);
+      var value = pyStrip(raw);
+      if (raw !== value && value) whitespaceColumns.push(name);
+      if (!value) return;
+      var kind = types[index];
+      if (kind === "email" && !isValidEmail(value)) {
+        add(record, "invalid-email", "error",
+          name + " value " + pyRepr(value) +
+          " is not a valid email address, so mail merges " +
+          "and notifications will bounce or skip this page");
+      } else if (kind === "url" && !isValidUrl(value)) {
+        add(record, "invalid-url", "error",
+          name + " value " + pyRepr(value) +
+          " is not a valid web address, so the link is " +
+          "broken for anyone who clicks it");
+      } else if (kind === "date") {
+        var range = parseDateRange(value);
+        if (range === null) {
+          add(record, "invalid-date", "error",
+            name + " value " + pyRepr(value) +
+            " is not a readable date, so date filters " +
+            "and calendars will skip this page");
+        } else {
+          var parsed = range[1];
+          if (parsed.epochUs > asOf.epochUs +
+                BigInt(FAR_FUTURE_DAYS) * 86400000000n &&
+              !createdIndexes.has(index) &&
+              !editedIndexes.has(index)) {
+            add(record, "far-future-date", "warning",
+              name + " date " + isoDay(parsed) +
+              " is more than " +
+              Math.floor(FAR_FUTURE_DAYS / 365) +
+              " years after the audit date, which is " +
+              "almost always a mistyped year");
+          } else if (range[0].y < FAR_PAST_YEAR) {
+            add(record, "far-past-date", "warning",
+              name + " date " + isoDay(range[0]) +
+              " is before " + FAR_PAST_YEAR +
+              ", which is almost always a mistyped year");
+          }
+        }
+      } else if (kind === "number") {
+        if (isFormattedNumber(value)) {
+          add(record, "formatted-number", "warning",
+            name + " value " + pyRepr(value) +
+            " is a number wearing text formatting " +
+            "(currency symbol, thousands commas, or " +
+            "percent), so rollups and sorts treat it as text");
+        } else if (!isPlainNumber(value)) {
+          add(record, "text-in-numeric", "error",
+            name + " value " + pyRepr(value) +
+            " is text in a numeric column, so sums, " +
+            "averages, and rollups will skip or misread " +
+            "this page");
+        }
+      } else if (kind === "multi-select") {
+        var folded = splitListCell(value).map(function (t) {
+          return t.toLowerCase();
+        });
+        var counts = {};
+        folded.forEach(function (t) {
+          counts[t] = (counts[t] || 0) + 1;
+        });
+        var repeated = sortedStrs(Object.keys(counts)
+          .filter(function (t) { return counts[t] > 1; }));
+        if (repeated.length)
+          add(record, "duplicate-tag", "warning",
+            name + " repeats the tag " +
+            repeated.map(pyRepr).join(" and ") +
+            " in one cell, so tag counts double count " +
+            "this page");
+      }
+      if (cpLen(value) > opts.long_text)
+        add(record, "very-long-text", "warning",
+          name + " cell holds " + cpLen(value) +
+          " characters, over the " + opts.long_text +
+          " character limit, which usually means a " +
+          "pasted document or email thread landed in " +
+          "one page");
+    });
+    if (whitespaceColumns.length)
+      add(record, "whitespace-value", "warning",
+        "value in " +
+        whitespaceColumns.map(pyRepr).join(", ") +
+        " has leading or trailing whitespace, so " +
+        "exact-match filters and lookups miss this page");
+  });
+  var total = records.length;
+  var statusIndexes = new Set(columns.status || []);
+  header.forEach(function (name, index) {
+    var label = name || "column " + (index + 1);
+    var values = columnValues(records, index);
+    var filled = values.map(pyStrip)
+      .filter(function (v) { return v !== ""; });
+    var blank = total - filled.length;
+    if (!filled.length) {
+      addBase("blank-column", "warning",
+        "column " + pyRepr(label) +
+        " is blank in every page, so it is either dead " +
+        "schema or a property nobody fills in");
+      return;
+    }
+    var blankShare = 100.0 * blank / total;
+    if (blank && blankShare >= opts.blank_warn &&
+        index !== titleIndex)
+      addBase("high-blank-rate", "warning",
+        "column " + pyRepr(label) + " is blank in " + blank +
+        " of " + total + " pages (" + pyRound(blankShare) +
+        "%, at or over the " + opts.blank_warn +
+        "% limit), so reports built on it describe a " +
+        "minority of the database");
+    var distinct = new Set(filled);
+    if (distinct.size === 1 && filled.length >= 3)
+      addBase("single-value-column", "warning",
+        "column " + pyRepr(label) +
+        " holds the single value " + pyRepr(filled[0]) +
+        " in all " + filled.length +
+        " filled pages, so it separates nothing and " +
+        "may be a stuck default");
+    var kind = types[index];
+    if (kind === "date") {
+      var families = {};
+      filled.forEach(function (value) {
+        if (parseDateRange(value) !== null) {
+          var fam = dateFormatFamily(value);
+          families[fam] = (families[fam] || 0) + 1;
+        }
+      });
+      var famKeys = Object.keys(families);
+      if (famKeys.length > 1)
+        addBase("mixed-date-formats", "warning",
+          "column " + pyRepr(label) +
+          " mixes date formats (" +
+          sortedStrs(famKeys).map(function (k) {
+            return k + " x" + families[k];
+          }).join(", ") +
+          "), so the column was filled from more than " +
+          "one source and text sorts misorder it");
+    }
+    if (kind === "checkbox") {
+      var forms = new Set();
+      filled.forEach(function (value) {
+        var lowered = value.toLowerCase();
+        if (lowered === "yes" || lowered === "no")
+          forms.add("yes/no");
+        else if (lowered === "true" || lowered === "false")
+          forms.add("true/false");
+        else if (lowered === "checked" ||
+                 lowered === "unchecked")
+          forms.add("checked/unchecked");
+        else if (lowered === "1" || lowered === "0")
+          forms.add("1/0");
+        else if (["✓", "✔", "☑", "☐"].indexOf(lowered) >= 0)
+          forms.add("tick marks");
+      });
+      if (forms.size > 1)
+        addBase("mixed-checkbox-values", "warning",
+          "column " + pyRepr(label) +
+          " mixes checkbox spellings (" +
+          sortedStrs(Array.from(forms)).join(", ") +
+          "), so filters written for one spelling miss " +
+          "the others");
+    }
+    if (kind === "multi-select") {
+      var optionValues = [];
+      filled.forEach(function (value) {
+        optionValues = optionValues.concat(splitListCell(value));
+      });
+      variantChecks(addBase, label, optionValues);
+    } else if (kind === "select" || statusIndexes.has(index)) {
+      variantChecks(addBase, label, Array.from(distinct));
+    }
+  });
+  return findings;
+}
+function riskLevel(score) {
+  if (score >= 20) return "HIGH";
+  if (score >= 6) return "MEDIUM";
+  return "LOW";
+}
+function summarize(records, findings, asOf, opts) {
+  var errors = findings.filter(function (f) {
+    return f.severity === "error";
+  });
+  var warnings = findings.filter(function (f) {
+    return f.severity === "warning";
+  });
+  var byLine = new Map();
+  findings.forEach(function (item) {
+    if (item.line === null || item.line === undefined) return;
+    if (!byLine.has(item.line)) byLine.set(item.line, [0, 0]);
+    if (item.severity === "error") byLine.get(item.line)[0]++;
+    else byLine.get(item.line)[1]++;
+  });
+  var perRecord = records.map(function (record) {
+    var counts = byLine.get(record.line) || [0, 0];
+    var score = 10 * counts[0] + 3 * counts[1];
+    var entry = new Map();
+    entry.set("record", record.label);
+    entry.set("errors", counts[0]);
+    entry.set("warnings", counts[1]);
+    entry.set("score", score);
+    entry.set("risk", riskLevel(score));
+    return entry;
+  });
+  perRecord.sort(function (a, b) {
+    if (a.get("score") !== b.get("score"))
+      return b.get("score") - a.get("score");
+    return cmpPyStr(a.get("record"), b.get("record"));
+  });
+  var header = records.length ? records[0].headers : [];
+  var titleIndex = records.length ? records[0].title_index : 0;
+  var types = records.length
+    ? records[0].column_types : null;
+  if (types === null || types === undefined)
+    types = header.map(function (_, index) {
+      return detectColumnType(columnValues(records, index));
+    });
+  var perColumn = header.map(function (name, index) {
+    var values = columnValues(records, index);
+    var filled = values.map(pyStrip)
+      .filter(function (v) { return v !== ""; });
+    var blank = values.length - filled.length;
+    var entry = new Map();
+    entry.set("column", name || "column " + (index + 1));
+    entry.set("type", types[index]);
+    entry.set("primary", index === titleIndex);
+    entry.set("filled", filled.length);
+    entry.set("blank", blank);
+    entry.set("blank_percent", values.length
+      ? pyRound(100.0 * blank / values.length) : 0);
+    entry.set("distinct", new Set(filled).size);
+    return entry;
+  });
+  function countCode(code) {
+    return findings.filter(function (f) {
+      return f.code === code;
+    }).length;
+  }
+  var skipped = records.length
+    ? (records[0].skipped_checks || []) : [];
+  var denom = Math.max(records.length, 1);
+  var health = Math.max(0, 100 - Math.floor(
+    (100 * errors.length + 20 * warnings.length) / denom));
+  var byCodeCounts = {};
+  findings.forEach(function (f) {
+    byCodeCounts[f.code] = (byCodeCounts[f.code] || 0) + 1;
+  });
+  var byCode = new Map();
+  Object.keys(byCodeCounts).sort(function (a, b) {
+    if (byCodeCounts[a] !== byCodeCounts[b])
+      return byCodeCounts[b] - byCodeCounts[a];
+    return cmpPyStr(a, b);
+  }).forEach(function (code) {
+    byCode.set(code, byCodeCounts[code]);
+  });
+  var openPages = records.filter(function (r) {
+    return !r.is_done;
+  }).length;
+  var summary = new Map();
+  summary.set("records", records.length);
+  summary.set("pages", records.length);
+  summary.set("columns", header.length);
+  summary.set("primary_column",
+    header.length ? header[titleIndex] : "");
+  summary.set("title_column",
+    header.length ? header[titleIndex] : "");
+  summary.set("open_pages", openPages);
+  summary.set("done_pages", records.length - openPages);
+  summary.set("findings", findings.length);
+  summary.set("errors", errors.length);
+  summary.set("warnings", warnings.length);
+  summary.set("health_score", health);
+  summary.set("duplicate_titles", countCode("duplicate-title"));
+  summary.set("blank_titles", countCode("blank-title"));
+  summary.set("duplicate_rows", countCode("duplicate-row"));
+  summary.set("overdue_open", countCode("overdue-open"));
+  summary.set("unassigned_open", countCode("unassigned-open"));
+  summary.set("stale_open", countCode("stale-open"));
+  summary.set("invalid_emails", countCode("invalid-email"));
+  summary.set("invalid_urls", countCode("invalid-url"));
+  summary.set("invalid_dates", countCode("invalid-date"));
+  summary.set("text_in_numeric", countCode("text-in-numeric"));
+  summary.set("blank_columns", countCode("blank-column"));
+  summary.set("skipped_checks", skipped);
+  summary.set("findings_by_code", byCode);
+  summary.set("per_column", perColumn);
+  summary.set("per_record", perRecord);
+  return summary;
+}
+function renderText(summary, findings, opts, asOf) {
+  var lines = [];
+  lines.push("notion-database-doctor " + VERSION);
+  lines.push("Pages: " + summary.get("pages") +
+    "  Columns: " + summary.get("columns") +
+    "  Title column: " +
+    (summary.get("title_column") || "-"));
+  lines.push("Audit date: " + fmtDayTime(asOf) +
+    "  Stale after: " + opts.stale_days +
+    " days  Blank warning at: " + opts.blank_warn + "%");
+  lines.push("Health score: " +
+    summary.get("health_score") + "/100");
+  lines.push("Errors: " + summary.get("errors") +
+    "  Warnings: " + summary.get("warnings") +
+    "  Open pages: " + summary.get("open_pages") +
+    "  Done pages: " + summary.get("done_pages"));
+  lines.push("Duplicate titles: " +
+    summary.get("duplicate_titles") +
+    "  Blank titles: " + summary.get("blank_titles") +
+    "  Duplicate rows: " + summary.get("duplicate_rows"));
+  lines.push("Overdue open: " + summary.get("overdue_open") +
+    "  Unassigned open: " + summary.get("unassigned_open") +
+    "  Stale open: " + summary.get("stale_open"));
+  lines.push("Invalid emails: " +
+    summary.get("invalid_emails") +
+    "  Invalid URLs: " + summary.get("invalid_urls") +
+    "  Invalid dates: " + summary.get("invalid_dates") +
+    "  Text in numeric: " + summary.get("text_in_numeric"));
+  if (summary.get("skipped_checks").length)
+    lines.push("Skipped checks (no matching column): " +
+      summary.get("skipped_checks").join("; "));
+  if (summary.get("per_column").length) {
+    lines.push("");
+    lines.push("Columns:");
+    lines.push(padRightCp("column", 24) + " " +
+      padRightCp("type", 13) + " " + padLeftCp("filled", 7) +
+      " " + padLeftCp("blank", 6) + " " +
+      padLeftCp("blank %", 9) + " " +
+      padLeftCp("distinct", 9));
+    summary.get("per_column").forEach(function (entry) {
+      var name = entry.get("column");
+      if (entry.get("primary")) name += " *";
+      lines.push(padRightCp(cpSlice(name, 24), 24) + " " +
+        padRightCp(entry.get("type"), 13) + " " +
+        padLeftCp(String(entry.get("filled")), 7) + " " +
+        padLeftCp(String(entry.get("blank")), 6) + " " +
+        padLeftCp(String(entry.get("blank_percent")), 8) +
+        "% " + padLeftCp(String(entry.get("distinct")), 9));
+    });
+    lines.push("(* = title column)");
+  }
+  lines.push("");
+  lines.push("Per-page health table (riskiest first):");
+  lines.push(padRightCp("page", 32) + " " +
+    padLeftCp("errors", 6) + " " +
+    padLeftCp("warnings", 8) + " " +
+    padLeftCp("score", 5) + " " + padRightCp("risk", 6));
+  summary.get("per_record").forEach(function (entry) {
+    lines.push(padRightCp(cpSlice(entry.get("record"), 32), 32) +
+      " " + padLeftCp(String(entry.get("errors")), 6) +
+      " " + padLeftCp(String(entry.get("warnings")), 8) +
+      " " + padLeftCp(String(entry.get("score")), 5) +
+      " " + padRightCp(entry.get("risk"), 6));
+  });
+  if (findings.length) {
+    lines.push("");
+    lines.push("Findings by code:");
+    summary.get("findings_by_code").forEach(
+      function (count, code) {
+        lines.push("  " + code + " x" + count);
+      });
+    lines.push("");
+    lines.push("Findings:");
+    var grouped = new Map();
+    findings.forEach(function (item) {
+      var key = item.severity + "\0" + item.code;
+      if (!grouped.has(key))
+        grouped.set(key, { severity: item.severity,
+          code: item.code, group: [] });
+      grouped.get(key).group.push(item);
+    });
+    Array.from(grouped.values()).sort(function (a, b) {
+      var sa = a.severity === "error" ? 0 : 1;
+      var sb = b.severity === "error" ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      if (a.group.length !== b.group.length)
+        return b.group.length - a.group.length;
+      return cmpPyStr(a.code, b.code);
+    }).forEach(function (entry) {
+      lines.push("[" + entry.severity.toUpperCase() + "] " +
+        entry.code + " x" + entry.group.length);
+      var shown = opts.verbose ? entry.group
+        : entry.group.slice(0, opts.max_examples);
+      shown.forEach(function (item) {
+        lines.push("  " + item.record + ": " + item.message);
+      });
+      if (entry.group.length > shown.length)
+        lines.push("  ... and " +
+          (entry.group.length - shown.length) +
+          " more (use --verbose)");
+    });
+  } else {
+    lines.push("");
+    lines.push("No findings. This export is clean.");
+  }
+  return lines.join("\n") + "\n";
+}
+function renderJson(summary, findings, asOf) {
+  var report = new Map();
+  report.set("tool", "notion-database-doctor");
+  report.set("version", VERSION);
+  report.set("as_of", isoDay(asOf) + "T" + pad2(asOf.h) +
+    ":" + pad2(asOf.mi) + ":" + pad2(asOf.s));
+  report.set("summary", summary);
+  report.set("findings", findings.map(function (item) {
+    var entry = new Map();
+    entry.set("record", item.record);
+    entry.set("code", item.code);
+    entry.set("severity", item.severity);
+    entry.set("message", item.message);
+    return entry;
+  }));
+  return pyJson(report, 0) + "\n";
+}
+function csvField(value) {
+  var text = String(value);
+  if (/[",\r\n]/.test(text))
+    return '"' + text.replace(/"/g, '""') + '"';
+  return text;
+}
+function renderCsv(findings) {
+  var lines = [["record", "code", "severity", "message"]
+    .map(csvField).join(",")];
+  findings.forEach(function (item) {
+    lines.push([item.record, item.code, item.severity,
+      item.message].map(csvField).join(","));
+  });
+  return lines.join("\n") + "\n";
+}
+
+function parseCsvRows(text) {
+  var rows = [], pos = 0;
+  while (pos < text.length) {
+    var record = parseNextRecord(text, pos);
+    rows.push(record.cells);
+    pos = record.nextPos;
+  }
+  return rows;
+}
+function parseNextRecord(text, pos) {
+  var row = [], field = "", fieldCp = 0;
+  var state = 0, touched = false;
+  function append(ch) {
+    field += ch;
+    var code = ch.charCodeAt(0);
+    if (code < 0xDC00 || code > 0xDFFF) fieldCp++;
+    if (fieldCp > 131072)
+      throw UsageError("<text> is not a readable CSV file: " +
+        "field larger than field limit (131072)");
+  }
+  function endField() { row.push(field); field = ""; fieldCp = 0; }
+  function finish(nextPos) {
+    if (!touched && row.length === 0 && field === "")
+      return { cells: [], nextPos: nextPos };
+    endField();
+    return { cells: row, nextPos: nextPos };
+  }
+  for (var i = pos; i < text.length; i++) {
+    var ch = text[i];
+    if (state === 2) {
+      if (ch === '"') state = 3; else append(ch);
+      continue;
+    }
+    if (state === 3) {
+      if (ch === '"') { append('"'); state = 2; continue; }
+      state = 1;
+    }
+    if (ch === ",") {
+      endField(); state = 0; touched = true; continue;
+    }
+    if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && i + 1 < text.length &&
+          text[i + 1] === "\n")
+        return finish(i + 2);
+      return finish(i + 1);
+    }
+    if (state === 0 && ch === '"') {
+      state = 2; touched = true; continue;
+    }
+    append(ch); state = 1; touched = true;
+  }
+  return finish(text.length);
+}
+function pickOption(options, names) {
+  for (var i = 0; i < names.length; i++) {
+    if (options[names[i]] !== undefined)
+      return options[names[i]];
+  }
+  return undefined;
+}
+function parsePyInt(value) {
+  var t = asciiDigits(pyStrip(String(value)));
+  if (!/^[+-]?\d(?:_?\d)*$/.test(t)) return null;
+  if (t.replace(/[^0-9]/g, "").length > 4300) return null;
+  return BigInt(t.replace(/_/g, ""));
+}
+function intOption(value, flag, defaultValue) {
+  if (value === undefined || value === null || value === "")
+    return defaultValue;
+  if (typeof value === "number" && Number.isInteger(value))
+    return value;
+  var n = parsePyInt(value);
+  if (n === null) {
+    throw new Error("argument " + flag +
+                    ": invalid int value: " +
+                    pyRepr(String(value)));
+  }
+  return n > 1000000000n ? 1000000000
+    : (n < -1000000000n ? -1000000000 : Number(n));
+}
+
+function buildRun(inputText, options) {
+  var format = options.format || "text";
+  if (["text", "json", "csv"].indexOf(format) < 0) {
+    throw new Error("argument --format: invalid choice: " +
+      pyRepr(String(format)) +
+      " (choose from 'text', 'json', 'csv')");
+  }
+  if (options.json) format = "json";
+  var failOn = pickOption(options, ["failOn", "fail_on"]);
+  if (failOn !== undefined && failOn !== null &&
+      failOn !== "" &&
+      ["error", "warning", "never"].indexOf(failOn) < 0) {
+    throw new Error("argument --fail-on: invalid choice: " +
+      pyRepr(String(failOn)) +
+      " (choose from 'error', 'warning', 'never')");
+  }
+  var primaryRaw = pickOption(options,
+    ["primary", "primaryColumn", "primary_column"]);
+  var opts = {
+    primary: (primaryRaw === undefined ||
+      primaryRaw === null || primaryRaw === "")
+      ? null : String(primaryRaw),
+    stale_days: intOption(
+      pickOption(options, ["staleDays", "stale_days"]),
+      "--stale-days", DEFAULT_STALE_DAYS),
+    blank_warn: intOption(
+      pickOption(options, ["blankWarn", "blank_warn"]),
+      "--blank-warn", DEFAULT_BLANK_WARN),
+    long_text: intOption(
+      pickOption(options, ["longText", "long_text"]),
+      "--long-text", DEFAULT_LONG_TEXT),
+    verbose: !!options.verbose,
+    max_examples: intOption(
+      pickOption(options, ["maxExamples", "max_examples"]),
+      "--max-examples", DEFAULT_MAX_EXAMPLES)
+  };
+  if (opts.stale_days < 0)
+    throw UsageError("--stale-days must be at least 0");
+  if (opts.max_examples < 0)
+    throw UsageError("--max-examples must be at least 0");
+  if (opts.long_text < 0)
+    throw UsageError("--long-text must be at least 0");
+  if (opts.blank_warn < 0 || opts.blank_warn > 100)
+    throw UsageError("--blank-warn must be between 0 and 100");
+  var asOfRaw = pickOption(options, ["asOf", "as_of"]);
+  var asOf;
+  if (asOfRaw === undefined || asOfRaw === null ||
+      asOfRaw === "") {
+    var now = new Date();
+    asOf = makeDateTime(now.getUTCFullYear(),
+      now.getUTCMonth() + 1, now.getUTCDate(),
+      now.getUTCHours(), now.getUTCMinutes(),
+      now.getUTCSeconds(),
+      now.getUTCMilliseconds() * 1000, 0);
+  } else {
+    asOf = parseTimestamp(String(asOfRaw));
+    if (asOf === null) {
+      throw UsageError("--as-of " +
+                       pyRepr(String(asOfRaw)) +
+                       " is not a readable date");
+    }
+  }
+  var parsed = parseCsvText(inputText, asOf, opts);
+  var findings = parsed.findings.concat(
+    audit(parsed.records, asOf, opts));
+  var summary = summarize(parsed.records, findings,
+                          asOf, opts);
+  return {
+    format: format, findings: findings,
+    summary: summary, opts: opts, asOf: asOf
+  };
+}
+// window.runTool(inputText, options): inputText is the
+// Notion database CSV export. Options mirror the CLI
+// flags: format ("text", "json" or "csv"), json, check,
+// strict, failOn, primary, staleDays, blankWarn,
+// longText, asOf, verbose and maxExamples. Snake case
+// spellings of the option names are accepted too. check,
+// strict and failOn only set the CLI exit code, so they
+// never change the printed report. Fatal errors return a
+// string starting with "ERROR: ".
+window.runTool = function (inputText, options) {
+  options = options || {};
+  try {
+    var run = buildRun(inputText, options);
+    if (run.format === "json")
+      return renderJson(run.summary, run.findings,
+                        run.asOf);
+    if (run.format === "csv")
+      return renderCsv(run.findings);
+    return renderText(run.summary, run.findings,
+                      run.opts, run.asOf);
+  } catch (e) {
+    return "ERROR: " + e.message + "\n";
+  }
+};
+</script>
+<script>
+var SAMPLE = "Name,Status,Assignee,Due Date,Tags,Contact Email,Website,Budget,Created,Last Edited,Done,ID,Notes,Sponsor,Legacy Code,Source\nApollo Website,In progress,Ana Ruiz,2027-01-10,\"website, Urgent\",ana@example.com,https://example.com/p1,12000,2026-12-01,2026-12-20,No,TASK-1,Notes for Apollo Website.,Acme,,Import\nBeacon App,done,Sara Kim,2026-12-18,\"mobile, backend\",sara@example.com,https://example.com/p2,8500,2026-12-02,2026-12-18,Yes,TASK-2,Notes for Beacon App.,,,Import\nComet Branding,DONE,Maya Chen,2026-12-15,\"branding, design\",maya@example.com,https://example.com/p3,4300,2026-12-03,2026-12-15,Yes,TASK-3,Notes for Comet Branding.,,,Import\nDelta Migration,In-Progress,Maya Chen,2027-01-12,\"backend, data\",maya@example.com,https://example.com/p4,21000,2026-12-04,2026-12-21,No,TASK-4,Notes for Delta Migration.,,,Import\nEmber Newsletter,In progress,Ana Ruiz,2027-01-08,\"content, email\",not-an-email,https://example.com/p5,2600,2026-12-05,2026-12-22,No,TASK-5,Notes for Ember Newsletter.,,,Import\nFalcon Launch,Not started,Maya Chen,2027-01-05,\"launch, marketing\",falcon@example,https://example.com/p6,15750,2026-12-06,2026-12-23,No,TASK-6,Notes for Falcon Launch.,,,Import\nGarnet Audit,In review,Tom Reed,2027-01-15,\"audit, finance\",tom@example.com,htp://example.com/garnet,6200,2026-12-07,2026-12-24,No,TASK-7,Notes for Garnet Audit.,,,Import\nHarbor Support,In progress,Tom Reed,2026-12-30,\"support, urgent\",tom@example.com,www.harbor,9800,2026-12-08,2026-12-25,No,TASK-8,Notes for Harbor Support.,,,Import\nIris Release,In progress,Tom Reed,next Friday,\"release, backend\",tom@example.com,https://example.com/p9,5400,2026-12-09,2026-12-25,No,TASK-9,Notes for Iris Release.,,,Import\nJuniper Research,Not started,Sara Kim,2027-01-20,\"research, content\",sara@example.com,https://example.com/p10,7100,2026-13-45,2026-12-20,No,TASK-10,Notes for Juniper Research.,,,Import\nKite Onboarding,In progress,Sara Kim,2026-12-10,\"onboarding, support\",sara@example.com,https://example.com/p11,3900,2026-12-01,2026-12-20,No,TASK-11,Notes for Kite Onboarding.,,,Import\nLumen Pricing,In progress,Ana Ruiz,2026-11-01,\"pricing, finance\",ana@example.com,https://example.com/p12,11200,2026-10-15,2026-12-20,No,TASK-12,Notes for Lumen Pricing.,,,Import\nMango Portal,Not started,,2027-01-14,\"portal, website\",ana@example.com,https://example.com/p13,8400,2026-12-10,2026-12-21,No,TASK-13,Notes for Mango Portal.,,,Import\nNimbus Docs,In progress,Sara Kim,2027-01-16,\"docs, content\",sara@example.com,https://example.com/p14,\"$9,750\",2026-10-01,2026-11-01,No,TASK-14,Notes for Nimbus Docs.,,,Import\nOnyx Billing,In review,Maya Chen,2027-01-17,\"billing, finance\",maya@example.com,https://example.com/p15,about 8000,2026-12-11,2026-12-22,No,TASK-15,Notes for Onyx Billing.,,,Import\nPioneer CRM,Done,Ana Ruiz,2026-12-19,\"crm, data\",ana@example.com,https://example.com/p16,TBD,2026-12-01,2026-12-19,Yes,TASK-16,Notes for Pioneer CRM.,,,Import\n  Quartz Mobile,In progress,Tom Reed,2027-01-18,\"mobile, design\",tom@example.com,https://example.com/p17,10200,2026-12-12,2026-12-23,No,TASK-17,Notes for Quartz Mobile.,,,Import\nRiver Analytics,Not started,Sara Kim,2027-01-19,\"analytics, analytics\",sara@example.com,https://example.com/p18,10650,2026-12-13,2026-12-24,No,TASK-18,Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes.,,,Import\nSummit Support,In progress,\"Ana Ruiz, Sara Kim\",2026-12-20 → 2026-12-30,\"support, backend\",ana@example.com,https://example.com/p19,11100,2026-12-14,2026-12-25,No,TASK-19,Notes for Summit Support.,,,Import\nTundra Store,Done,Tom Reed,2026-12-20 → 2026-12-10,\"store, website\",tom@example.com,https://example.com/p20,11550,2026-12-01,2026-12-20,Yes,TASK-20,Notes for Tundra Store.,,,Import\nUmbra Security,Done,Maya Chen,2026-12-21,\"security, audit\",maya@example.com,https://example.com/p21,12000,2026-12-15,2026-12-25,TRUE,TASK-21,Notes for Umbra Security.,,,Import\nVelvet Studio,In progress,Sara Kim,2027-01-22,\"design, branding\",sara@example.com,https://example.com/p22,12450,2026-12-16,2026-12-26,Yes,TASK-22,Notes for Velvet Studio.,,,Import\nWillow HR,Done,Ana Ruiz,2026-12-16,\"hr, onboarding\",ana@example.com,https://example.com/p23,12900,2026-12-02,2026-12-16,No,TASK-23,Notes for Willow HR.,,,Import\nXenon API,Blocked,Maya Chen,2027-01-23,\"api, backend\",maya@example.com,https://example.com/p24,13350,2026-12-17,2026-12-26,No,TASK-24,Notes for Xenon API.,,,Import\nAtlas Mapping,Done,Tom Reed,2027-02-01,\"mapping, data\",tom@example.com,https://example.com/p25,13800,2026-12-01,2026-12-20,Yes,TASK-25,Notes for Atlas Mapping.,,,Import\nBirch Commerce,Not started,Sara Kim,2046-01-05,\"store, launch\",sara@example.com,https://example.com/p26,14250,2026-12-18,2026-12-26,No,TASK-26,Notes for Birch Commerce.,,,Import\nCedar Handbook,Done,Ana Ruiz,2026-12-14,\"docs, hr\",ana@example.com,https://example.com/p27,3000,1901-03-04,2026-12-14,Yes,TASK-27,Notes for Cedar Handbook.,,,Import\nDune Campaign,Done,Maya Chen,2026-12-20,\"marketing, launch\",maya@example.com,https://example.com/p28,6700,2026-12-15,2026-12-10,Yes,TASK-28,Notes for Dune Campaign.,,,Import\nElm Website,In progress,Tom Reed,2027-01-24,\"website, design\",tom@example.com,https://example.com/p29,9100,2026-12-19,2027-01-03,No,TASK-29,Notes for Elm Website.,,,Import\nFern Billing,Done,Sara Kim,2026-12-05,\"billing, data\",sara@example.com,https://example.com/p30,4800,2026-12-10,2026-12-12,Yes,TASK-30,Notes for Fern Billing.,,,Import\nGrove Planning,,Ana Ruiz,2027-01-25,\"planning, research\",ana@example.com,https://example.com/p31,5600,2026-12-20,2026-12-26,No,TASK-31,Notes for Grove Planning.,,,Import\nHazel Support,In progress,Tom Reed,,\"support, docs\",tom@example.com,https://example.com/p32,6200,2026-12-20,2026-12-26,No,TASK-32,Notes for Hazel Support.,,,Import\nIndigo Release,Not started,Maya Chen,12/01/2027,\"release, mobile\",maya@example.com,https://example.com/p33,7800,2026-12-21,2026-12-26,No,TASK-33,Notes for Indigo Release.,,,Import\nApollo Website,Not started,Sara Kim,2027-02-01,\"website, design\",sara@example.com,https://example.com/dup,5000,2026-12-22,2026-12-26,No,TASK-1,Notes for Apollo Website.,,,Import\n,Not started,Ana Ruiz,2027-02-02,\"website, content\",ana@example.com,https://example.com/blank,5100,2026-12-22,2026-12-26,No,TASK-34,Notes for .,,,Import\n00123,Not started,Tom Reed,2027-02-03,\"data, audit\",tom@example.com,https://example.com/zero,5200,2026-12-22,2026-12-26,No,,Notes for 00123.,,,Import\nUntitled,Not started,Sara Kim,2027-02-04,\"research, docs\",sara@example.com,https://example.com/untitled,5300,2026-12-22,2026-12-26,No,TASK-35,Notes for Untitled.,,,Import\nApollo Website,In progress,Ana Ruiz,2027-01-10,\"website, Urgent\",ana@example.com,https://example.com/p1,12000,2026-12-01,2026-12-20,No,TASK-1,Notes for Apollo Website.,Acme,,Import\n,,,,,,,,,,,,,,,\nBroken Row,Not started,only-three-fields\n";
+
+var inputEl = document.getElementById("input");
+var outEl = document.getElementById("out");
+var formatEl = document.getElementById("opt-format");
+var primaryEl = document.getElementById("opt-primary");
+var asOfEl = document.getElementById("opt-as-of");
+var staleDaysEl = document.getElementById("opt-stale-days");
+var blankWarnEl = document.getElementById("opt-blank-warn");
+var longTextEl = document.getElementById("opt-long-text");
+var failOnEl = document.getElementById("opt-fail-on");
+var maxEl = document.getElementById("opt-max");
+var jsonEl = document.getElementById("opt-json");
+var checkEl = document.getElementById("opt-check");
+var strictEl = document.getElementById("opt-strict");
+var verboseEl = document.getElementById("opt-verbose");
+var lastReport = "";
+function loadFile(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    inputEl.value = String(reader.result || "");
+    runNow();
+  };
+  reader.readAsText(file);
+}
+document.getElementById("file").addEventListener("change", function (ev) {
+  loadFile(ev.target.files && ev.target.files[0]);
+});
+inputEl.addEventListener("dragover", function (ev) {
+  ev.preventDefault();
+});
+inputEl.addEventListener("drop", function (ev) {
+  ev.preventDefault();
+  var files = ev.dataTransfer && ev.dataTransfer.files;
+  if (files && files.length) {
+    loadFile(files[0]);
+  } else if (ev.dataTransfer) {
+    inputEl.value = ev.dataTransfer.getData("text/plain");
+    runNow();
+  }
+});
+function currentOptions() {
+  return {
+    format: formatEl.value,
+    primary: primaryEl.value === "" ? undefined : primaryEl.value,
+    asOf: asOfEl.value === "" ? undefined : asOfEl.value,
+    staleDays: staleDaysEl.value,
+    blankWarn: blankWarnEl.value,
+    longText: longTextEl.value,
+    failOn: failOnEl.value,
+    maxExamples: maxEl.value,
+    json: jsonEl.checked,
+    check: checkEl.checked,
+    strict: strictEl.checked,
+    verbose: verboseEl.checked
+  };
+}
+function runNow() {
+  try {
+    lastReport = window.runTool(inputEl.value, currentOptions());
+    outEl.textContent = lastReport;
+  } catch (e) {
+    lastReport = "ERROR: " + e.message + "\n";
+    outEl.textContent = lastReport;
+  }
+}
+function loadSample() {
+  inputEl.value = SAMPLE;
+  formatEl.value = "text";
+  primaryEl.value = "";
+  asOfEl.value = "2026-12-27";
+  staleDaysEl.value = "30";
+  blankWarnEl.value = "50";
+  longTextEl.value = "1000";
+  failOnEl.value = "error";
+  maxEl.value = "5";
+  jsonEl.checked = false;
+  checkEl.checked = false;
+  strictEl.checked = false;
+  verboseEl.checked = false;
+}
+function downloadText(text, name) {
+  var blob = new Blob([text], { type: "text/plain" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+document.getElementById("sample").addEventListener("click", function () {
+  loadSample();
+  runNow();
+});
+document.getElementById("run").addEventListener("click", runNow);
+document.getElementById("download").addEventListener("click", function () {
+  var text = lastReport || outEl.textContent;
+  var isJson = jsonEl.checked || formatEl.value === "json";
+  downloadText(text, isJson
+    ? "notion-database-report.json"
+    : (formatEl.value === "csv" ? "notion-database-report.csv"
+                                : "notion-database-report.txt"));
+});
+loadSample();
+runNow();
+</script>
+</body>
+</html>

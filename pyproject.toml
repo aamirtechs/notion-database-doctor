@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notion-database-doctor"
+version = "1.0.0"
+description = "Offline auditor for a Notion database CSV export: duplicate and blank page titles, overdue, unassigned and stale open pages, invalid emails, URLs and dates, text in numeric columns, status and tag case variants, blank columns, and done checkbox contradictions"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+
+[project.scripts]
+notion-database-doctor = "notion_database_doctor:main_entry"
+
+[tool.setuptools]
+py-modules = ["notion_database_doctor"]

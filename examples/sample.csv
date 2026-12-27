@@ -1,0 +1,41 @@
+Name,Status,Assignee,Due Date,Tags,Contact Email,Website,Budget,Created,Last Edited,Done,ID,Notes,Sponsor,Legacy Code,Source
+Apollo Website,In progress,Ana Ruiz,2027-01-10,"website, Urgent",ana@example.com,https://example.com/p1,12000,2026-12-01,2026-12-20,No,TASK-1,Notes for Apollo Website.,Acme,,Import
+Beacon App,done,Sara Kim,2026-12-18,"mobile, backend",sara@example.com,https://example.com/p2,8500,2026-12-02,2026-12-18,Yes,TASK-2,Notes for Beacon App.,,,Import
+Comet Branding,DONE,Maya Chen,2026-12-15,"branding, design",maya@example.com,https://example.com/p3,4300,2026-12-03,2026-12-15,Yes,TASK-3,Notes for Comet Branding.,,,Import
+Delta Migration,In-Progress,Maya Chen,2027-01-12,"backend, data",maya@example.com,https://example.com/p4,21000,2026-12-04,2026-12-21,No,TASK-4,Notes for Delta Migration.,,,Import
+Ember Newsletter,In progress,Ana Ruiz,2027-01-08,"content, email",not-an-email,https://example.com/p5,2600,2026-12-05,2026-12-22,No,TASK-5,Notes for Ember Newsletter.,,,Import
+Falcon Launch,Not started,Maya Chen,2027-01-05,"launch, marketing",falcon@example,https://example.com/p6,15750,2026-12-06,2026-12-23,No,TASK-6,Notes for Falcon Launch.,,,Import
+Garnet Audit,In review,Tom Reed,2027-01-15,"audit, finance",tom@example.com,htp://example.com/garnet,6200,2026-12-07,2026-12-24,No,TASK-7,Notes for Garnet Audit.,,,Import
+Harbor Support,In progress,Tom Reed,2026-12-30,"support, urgent",tom@example.com,www.harbor,9800,2026-12-08,2026-12-25,No,TASK-8,Notes for Harbor Support.,,,Import
+Iris Release,In progress,Tom Reed,next Friday,"release, backend",tom@example.com,https://example.com/p9,5400,2026-12-09,2026-12-25,No,TASK-9,Notes for Iris Release.,,,Import
+Juniper Research,Not started,Sara Kim,2027-01-20,"research, content",sara@example.com,https://example.com/p10,7100,2026-13-45,2026-12-20,No,TASK-10,Notes for Juniper Research.,,,Import
+Kite Onboarding,In progress,Sara Kim,2026-12-10,"onboarding, support",sara@example.com,https://example.com/p11,3900,2026-12-01,2026-12-20,No,TASK-11,Notes for Kite Onboarding.,,,Import
+Lumen Pricing,In progress,Ana Ruiz,2026-11-01,"pricing, finance",ana@example.com,https://example.com/p12,11200,2026-10-15,2026-12-20,No,TASK-12,Notes for Lumen Pricing.,,,Import
+Mango Portal,Not started,,2027-01-14,"portal, website",ana@example.com,https://example.com/p13,8400,2026-12-10,2026-12-21,No,TASK-13,Notes for Mango Portal.,,,Import
+Nimbus Docs,In progress,Sara Kim,2027-01-16,"docs, content",sara@example.com,https://example.com/p14,"$9,750",2026-10-01,2026-11-01,No,TASK-14,Notes for Nimbus Docs.,,,Import
+Onyx Billing,In review,Maya Chen,2027-01-17,"billing, finance",maya@example.com,https://example.com/p15,about 8000,2026-12-11,2026-12-22,No,TASK-15,Notes for Onyx Billing.,,,Import
+Pioneer CRM,Done,Ana Ruiz,2026-12-19,"crm, data",ana@example.com,https://example.com/p16,TBD,2026-12-01,2026-12-19,Yes,TASK-16,Notes for Pioneer CRM.,,,Import
+  Quartz Mobile,In progress,Tom Reed,2027-01-18,"mobile, design",tom@example.com,https://example.com/p17,10200,2026-12-12,2026-12-23,No,TASK-17,Notes for Quartz Mobile.,,,Import
+River Analytics,Not started,Sara Kim,2027-01-19,"analytics, analytics",sara@example.com,https://example.com/p18,10650,2026-12-13,2026-12-24,No,TASK-18,Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes. Kickoff notes.,,,Import
+Summit Support,In progress,"Ana Ruiz, Sara Kim",2026-12-20 → 2026-12-30,"support, backend",ana@example.com,https://example.com/p19,11100,2026-12-14,2026-12-25,No,TASK-19,Notes for Summit Support.,,,Import
+Tundra Store,Done,Tom Reed,2026-12-20 → 2026-12-10,"store, website",tom@example.com,https://example.com/p20,11550,2026-12-01,2026-12-20,Yes,TASK-20,Notes for Tundra Store.,,,Import
+Umbra Security,Done,Maya Chen,2026-12-21,"security, audit",maya@example.com,https://example.com/p21,12000,2026-12-15,2026-12-25,TRUE,TASK-21,Notes for Umbra Security.,,,Import
+Velvet Studio,In progress,Sara Kim,2027-01-22,"design, branding",sara@example.com,https://example.com/p22,12450,2026-12-16,2026-12-26,Yes,TASK-22,Notes for Velvet Studio.,,,Import
+Willow HR,Done,Ana Ruiz,2026-12-16,"hr, onboarding",ana@example.com,https://example.com/p23,12900,2026-12-02,2026-12-16,No,TASK-23,Notes for Willow HR.,,,Import
+Xenon API,Blocked,Maya Chen,2027-01-23,"api, backend",maya@example.com,https://example.com/p24,13350,2026-12-17,2026-12-26,No,TASK-24,Notes for Xenon API.,,,Import
+Atlas Mapping,Done,Tom Reed,2027-02-01,"mapping, data",tom@example.com,https://example.com/p25,13800,2026-12-01,2026-12-20,Yes,TASK-25,Notes for Atlas Mapping.,,,Import
+Birch Commerce,Not started,Sara Kim,2046-01-05,"store, launch",sara@example.com,https://example.com/p26,14250,2026-12-18,2026-12-26,No,TASK-26,Notes for Birch Commerce.,,,Import
+Cedar Handbook,Done,Ana Ruiz,2026-12-14,"docs, hr",ana@example.com,https://example.com/p27,3000,1901-03-04,2026-12-14,Yes,TASK-27,Notes for Cedar Handbook.,,,Import
+Dune Campaign,Done,Maya Chen,2026-12-20,"marketing, launch",maya@example.com,https://example.com/p28,6700,2026-12-15,2026-12-10,Yes,TASK-28,Notes for Dune Campaign.,,,Import
+Elm Website,In progress,Tom Reed,2027-01-24,"website, design",tom@example.com,https://example.com/p29,9100,2026-12-19,2027-01-03,No,TASK-29,Notes for Elm Website.,,,Import
+Fern Billing,Done,Sara Kim,2026-12-05,"billing, data",sara@example.com,https://example.com/p30,4800,2026-12-10,2026-12-12,Yes,TASK-30,Notes for Fern Billing.,,,Import
+Grove Planning,,Ana Ruiz,2027-01-25,"planning, research",ana@example.com,https://example.com/p31,5600,2026-12-20,2026-12-26,No,TASK-31,Notes for Grove Planning.,,,Import
+Hazel Support,In progress,Tom Reed,,"support, docs",tom@example.com,https://example.com/p32,6200,2026-12-20,2026-12-26,No,TASK-32,Notes for Hazel Support.,,,Import
+Indigo Release,Not started,Maya Chen,12/01/2027,"release, mobile",maya@example.com,https://example.com/p33,7800,2026-12-21,2026-12-26,No,TASK-33,Notes for Indigo Release.,,,Import
+Apollo Website,Not started,Sara Kim,2027-02-01,"website, design",sara@example.com,https://example.com/dup,5000,2026-12-22,2026-12-26,No,TASK-1,Notes for Apollo Website.,,,Import
+,Not started,Ana Ruiz,2027-02-02,"website, content",ana@example.com,https://example.com/blank,5100,2026-12-22,2026-12-26,No,TASK-34,Notes for .,,,Import
+00123,Not started,Tom Reed,2027-02-03,"data, audit",tom@example.com,https://example.com/zero,5200,2026-12-22,2026-12-26,No,,Notes for 00123.,,,Import
+Untitled,Not started,Sara Kim,2027-02-04,"research, docs",sara@example.com,https://example.com/untitled,5300,2026-12-22,2026-12-26,No,TASK-35,Notes for Untitled.,,,Import
+Apollo Website,In progress,Ana Ruiz,2027-01-10,"website, Urgent",ana@example.com,https://example.com/p1,12000,2026-12-01,2026-12-20,No,TASK-1,Notes for Apollo Website.,Acme,,Import
+,,,,,,,,,,,,,,,
+Broken Row,Not started,only-three-fields
