@@ -3,9 +3,11 @@
 import io
 import json
 import os
+from pathlib import Path
 import sys
 import tempfile
 import unittest
+import subprocess
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -1074,6 +1076,72 @@ class TestExamplesAndCli(unittest.TestCase):
                                  "error", "late")
         self.assertEqual(finding.as_dict()["record"], "Apollo")
 
+    def test_semicolon_delimiter(self):
+        path = write_temp(
+            "Name;Status;Assignee\n"
+            "Task 1;Done;Arya\n"
+            "Task 2;In progress;Rahul\n"
+        )
+        try:
+            code, out, _ = run_cli(
+                [path, "--delimiter", ";"]
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("Pages: 2", out)
+            self.assertIn("Columns: 3", out)
+        finally:
+            os.unlink(path)
+
+    def test_default_comma_delimiter(self):
+        path = write_temp(
+            "Name,Status,Assignee\n"
+            "Task 1,Done,Arya\n"
+            "Task 2,In progress,Rahul\n"
+        )
+        try:
+            code, out, _ = run_cli([path])
+            self.assertEqual(code, 0)
+            self.assertIn("Pages: 2", out)
+            self.assertIn("Columns: 3", out)
+        finally:
+            os.unlink(path)
+
+    def test_invalid_delimiter_exit_2(self):
+        path = write_temp("Name,Status\nTask 1,Done\n")
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(Path(doctor.__file__).resolve()),
+                    path,
+                    "--delimiter",
+                    "||"
+                ],
+                capture_output=True,
+                text=True
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(
+                "delimiter must be exactly one character",
+                result.stderr
+            )
+        finally:
+            os.unlink(path)
+
+    def test_pipe_delimiter(self):
+        path = write_temp(
+            "Name|Status|Assignee\n"
+            "Task 1|Done|Arya\n"
+        )
+        try:
+            code, out, _ = run_cli(
+                [path, "--delimiter", "|"]
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("Pages: 1", out)
+            self.assertIn("Columns: 3", out)
+        finally:
+            os.unlink(path)
 
 if __name__ == "__main__":
     unittest.main()

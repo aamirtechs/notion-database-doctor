@@ -706,6 +706,7 @@ def default_opts():
         "blank_warn": DEFAULT_BLANK_WARN,
         "long_text": DEFAULT_LONG_TEXT,
         "max_examples": DEFAULT_MAX_EXAMPLES,
+        "delimiter": ",",
         "verbose": False,
     }
 
@@ -727,7 +728,12 @@ def _field_columns(header):
 
 def parse_csv_text(text, as_of, opts=None):
     """Parse CSV text and return (records, findings)."""
-    reader = csv.reader(io.StringIO(text))
+    if opts is None:
+        opts = default_opts()
+    reader = csv.reader(
+        io.StringIO(text),
+        delimiter=opts["delimiter"]
+    )
     return _parse_reader(reader, "<text>", as_of, opts)
 
 
@@ -742,30 +748,45 @@ def parse_csv(path, as_of, opts=None):
     column matching a title alias, else the first
     column.
     """
-    encoding = (opts or {}).get("encoding")
+    if opts is None:
+        opts = default_opts()
+    encoding = opts.get("encoding")
     if path == "-" and encoding is None:
-        return _parse_reader(csv.reader(sys.stdin), "stdin",
-                             as_of, opts)
+        reader = csv.reader(
+            sys.stdin,
+            delimiter=opts["delimiter"]
+        )
+        return _parse_reader(reader, "stdin", as_of, opts)
     try:
         if path == "-":
             if not hasattr(sys.stdin, "buffer"):
                 raise ValueError("--encoding needs binary stdin")
-            handle = io.TextIOWrapper(sys.stdin.buffer,
-                                      encoding=encoding, newline="")
+            handle = io.TextIOWrapper(
+                sys.stdin.buffer,
+                encoding=encoding,
+                newline=""
+            )
         else:
-            handle = open(path, newline="", encoding=(
-                "utf-8-sig" if encoding is None else encoding))
+            handle = open(
+                path,
+                newline="",
+                encoding="utf-8-sig" if encoding is None else encoding
+            )
     except LookupError as exc:
-        raise ValueError("invalid --encoding %r: %s"
-                         % (encoding, exc)) from exc
+        raise ValueError(
+            "invalid --encoding %r: %s" % (encoding, exc)
+        ) from exc
     except OSError as exc:
         raise ValueError("cannot read %s: %s" % (path, exc))
     try:
         source = "stdin" if path == "-" else path
-        return _parse_reader(csv.reader(handle), source, as_of, opts)
+        reader = csv.reader(
+            handle,
+            delimiter=opts["delimiter"]
+        )
+        return _parse_reader(reader, source, as_of, opts)
     finally:
         if path == "-":
-            # The temporary decoder must not close the caller's stdin.
             handle.detach()
         else:
             handle.close()
@@ -1647,6 +1668,13 @@ def parse_as_of(text):
         return datetime.now(timezone.utc)
     return parse_timestamp(text)
 
+def single_character(value):
+    if len(value) != 1:
+        raise argparse.ArgumentTypeError(
+            "delimiter must be exactly one character"
+        )
+    return value
+
 
 def build_parser():
     """Build the command line parser."""
@@ -1722,6 +1750,12 @@ def build_parser():
     parser.add_argument("--version", action="version",
                         version="notion-database-doctor "
                         + VERSION)
+    parser.add_argument(
+        "--delimiter",
+        type=single_character,
+        default=",",
+        metavar="CHAR",
+        help="CSV field delimiter (default: comma)")
     return parser
 
 
@@ -1754,6 +1788,7 @@ def main(argv=None):
         "long_text": args.long_text,
         "max_examples": args.max_examples,
         "verbose": args.verbose,
+        "delimiter": args.delimiter,
     })
     try:
         records, findings = parse_csv(args.csv_file, as_of,
