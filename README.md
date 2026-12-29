@@ -132,6 +132,9 @@ python3 notion_database_doctor.py database.csv --strict
 # The title column is not Name or the first column
 python3 notion_database_doctor.py database.csv --primary Page
 
+# A spreadsheet re-saved the export in a legacy encoding
+python3 notion_database_doctor.py database.csv --encoding windows-1252
+
 # An open page untouched for 14 days is stale
 python3 notion_database_doctor.py database.csv --stale-days 14
 
@@ -149,6 +152,7 @@ cat database.csv | python3 notion_database_doctor.py -
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `csv_file` | required | Notion database CSV path, or `-` for stdin |
+| `--encoding NAME` | UTF-8 with optional BOM for files; system encoding for stdin | Decode CSV input with a Python text encoding such as `latin-1` or `windows-1252`. Does not change `--out` (UTF-8). |
 | `--primary NAME` | title alias, else first column | Name of the title column |
 | `--stale-days N` | `30` | An open page not edited for at least this many days is stale |
 | `--blank-warn PERCENT` | `50` | Warn when a column is blank in at least this percent of pages |
@@ -424,7 +428,7 @@ The health score is 100 minus (100 times errors plus
 python3 -m unittest discover -s tests
 ```
 
-173 tests, standard library only.
+176 tests, standard library only.
 
 ## License
 

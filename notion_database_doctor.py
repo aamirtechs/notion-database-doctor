@@ -742,17 +742,33 @@ def parse_csv(path, as_of, opts=None):
     column matching a title alias, else the first
     column.
     """
-    if path == "-":
-        reader = csv.reader(sys.stdin)
-        return _parse_reader(reader, "stdin", as_of, opts)
+    encoding = (opts or {}).get("encoding")
+    if path == "-" and encoding is None:
+        return _parse_reader(csv.reader(sys.stdin), "stdin",
+                             as_of, opts)
     try:
-        handle = open(path, newline="",
-                      encoding="utf-8-sig")
+        if path == "-":
+            if not hasattr(sys.stdin, "buffer"):
+                raise ValueError("--encoding needs binary stdin")
+            handle = io.TextIOWrapper(sys.stdin.buffer,
+                                      encoding=encoding, newline="")
+        else:
+            handle = open(path, newline="", encoding=(
+                "utf-8-sig" if encoding is None else encoding))
+    except LookupError as exc:
+        raise ValueError("invalid --encoding %r: %s"
+                         % (encoding, exc)) from exc
     except OSError as exc:
         raise ValueError("cannot read %s: %s" % (path, exc))
-    with handle:
-        reader = csv.reader(handle)
-        return _parse_reader(reader, path, as_of, opts)
+    try:
+        source = "stdin" if path == "-" else path
+        return _parse_reader(csv.reader(handle), source, as_of, opts)
+    finally:
+        if path == "-":
+            # The temporary decoder must not close the caller's stdin.
+            handle.detach()
+        else:
+            handle.close()
 
 
 def _parse_reader(reader, source, as_of, opts):
@@ -1647,6 +1663,10 @@ def build_parser():
                         help="Notion database CSV to audit, "
                         "or - to read from stdin")
     parser.add_argument(
+        "--encoding", metavar="NAME",
+        help="input encoding, e.g. latin-1 or windows-1252 "
+        "(default for files: UTF-8 with optional BOM)")
+    parser.add_argument(
         "--primary", default=None,
         help="name of the title column "
         "(default: the Name or Title column, else "
@@ -1728,6 +1748,7 @@ def main(argv=None):
     opts = default_opts()
     opts.update({
         "primary": args.primary,
+        "encoding": args.encoding,
         "stale_days": args.stale_days,
         "blank_warn": args.blank_warn,
         "long_text": args.long_text,
