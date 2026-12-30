@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -1001,6 +1002,42 @@ class TestExamplesAndCli(unittest.TestCase):
             self.assertEqual(code, 2)
         finally:
             os.unlink(path)
+
+    def test_latin1_file_requires_explicit_encoding(self):
+        with tempfile.NamedTemporaryFile(
+                "w", encoding="latin-1", delete=False) as handle:
+            handle.write("Name,Status\nCafé archive,Done\n")
+        self.addCleanup(os.unlink, handle.name)
+        args = [handle.name, "--as-of", "2026-12-27"]
+        code, out, err = run_cli(args)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("decode", err)
+        self.assertNotIn("Traceback", err)
+
+        code, out, _ = run_cli(args + ["--encoding", "latin-1"])
+        self.assertEqual(code, 0)
+        self.assertIn("Errors: 0  Warnings: 0", out)
+        self.assertIn("Café archive", out)
+
+    def test_windows_1252_stdin_keeps_stream_open(self):
+        raw = "Name,Status\r\nCafé – menu,Done\r\n".encode("cp1252")
+        with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8") as stream:
+            with patch("sys.stdin", stream):
+                code, out, _ = run_cli(
+                    ["-", "--encoding", "windows-1252"])
+            self.assertFalse(stream.closed)
+        self.assertEqual(code, 0)
+        self.assertIn("Café – menu", out)
+
+    def test_invalid_encoding_exit_2(self):
+        for name in ("not-a-codec", "base64"):
+            with self.subTest(name=name):
+                code, out, err = run_cli(
+                    [self.example("clean.csv"), "--encoding", name])
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("--encoding", err)
+                self.assertIn(name, err)
+                self.assertNotIn("Traceback", err)
 
     def test_bom_header_handled(self):
         path = write_temp(
