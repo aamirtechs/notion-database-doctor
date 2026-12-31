@@ -728,8 +728,7 @@ def _field_columns(header):
 
 def parse_csv_text(text, as_of, opts=None):
     """Parse CSV text and return (records, findings)."""
-    if opts is None:
-        opts = default_opts()
+    opts = {**default_opts(), **(opts or {})}
     reader = csv.reader(
         io.StringIO(text),
         delimiter=opts["delimiter"]
@@ -748,8 +747,7 @@ def parse_csv(path, as_of, opts=None):
     column matching a title alias, else the first
     column.
     """
-    if opts is None:
-        opts = default_opts()
+    opts = {**default_opts(), **(opts or {})}
     encoding = opts.get("encoding")
     if path == "-" and encoding is None:
         reader = csv.reader(
