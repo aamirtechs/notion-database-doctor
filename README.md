@@ -126,6 +126,12 @@ numbers never drift.
 # Audit a database export (exit 1 if any error is found)
 python3 notion_database_doctor.py database-export.csv
 
+# Read a CSV export using a semicolon delimiter
+python3 notion_database_doctor.py database-export.csv --delimiter ";"
+
+# Read a pipe-delimited CSV export
+python3 notion_database_doctor.py database-export.csv --delimiter "|"
+
 # CI gate: fail on warnings too
 python3 notion_database_doctor.py database.csv --strict
 
@@ -153,6 +159,7 @@ cat database.csv | python3 notion_database_doctor.py -
 | --- | --- | --- |
 | `csv_file` | required | Notion database CSV path, or `-` for stdin |
 | `--encoding NAME` | UTF-8 with optional BOM for files; system encoding for stdin | Decode CSV input with a Python text encoding such as `latin-1` or `windows-1252`. Does not change `--out` (UTF-8). |
+| `--delimiter CHAR` | `,` | Single-character CSV field delimiter (e.g. `;` or `|`) |
 | `--primary NAME` | title alias, else first column | Name of the title column |
 | `--stale-days N` | `30` | An open page not edited for at least this many days is stale |
 | `--blank-warn PERCENT` | `50` | Warn when a column is blank in at least this percent of pages |
@@ -169,8 +176,8 @@ cat database.csv | python3 notion_database_doctor.py -
 
 Exit codes: 0 clean at the fail level, 1 findings at
 or above the fail level, 2 file or usage error
-(missing file, no header row, or a `--primary` column
-that does not exist).
+(missing file, no header row, invalid delimiter, or a
+`--primary` column that does not exist).
 
 ## Example
 
